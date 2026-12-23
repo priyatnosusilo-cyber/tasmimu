@@ -1,0 +1,10 @@
+config.php
+data/*.txt
+data/*.xml
+!data/BACA-DULU.txt
+
+# Perkakas yang hanya untuk localhost, jangan ikut ke server.
+# Penggantinya di server: tools/migrasi.php, yang hanya jalan dari baris perintah.
+tools/jalankan_sql.php
+tools/uji_gembok.php
+SERAH-TERIMA.md

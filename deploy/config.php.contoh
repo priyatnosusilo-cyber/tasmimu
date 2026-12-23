@@ -1,0 +1,57 @@
+<?php
+// TasmiMu — setelan untuk server Linux.
+//
+// Salin jadi /var/www/tasmimu/config.php lalu isi sandinya.
+// Berkas ini tidak pernah masuk git (lihat .gitignore).
+//
+//   sudo install -o www-data -g www-data -m 640 \
+//        /var/www/tasmimu/deploy/config.php.contoh /var/www/tasmimu/config.php
+//
+// Hak aksesnya 640 dan pemiliknya www-data: PHP bisa membacanya, pengguna
+// lain di server tidak.
+
+return [
+    'db' => [
+        'host' => '127.0.0.1',
+        'port' => 3306,
+        'nama' => 'tasmimu',
+
+        // JANGAN root. Buat pengguna khusus yang hanya memegang basis data ini:
+        //
+        //   CREATE DATABASE tasmimu
+        //     CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+        //   CREATE USER 'tasmimu'@'127.0.0.1' IDENTIFIED BY 'SANDI_PANJANG_ACAK';
+        //   GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX, DROP
+        //     ON tasmimu.* TO 'tasmimu'@'127.0.0.1';
+        //   FLUSH PRIVILEGES;
+        //
+        // CREATE, ALTER, INDEX dan DROP dipakai tools/migrasi.php. Boleh
+        // dicabut setelah semua migrasi selesai kalau mau lebih rapat.
+        'user' => 'tasmimu',
+        'sandi' => 'GANTI_SANDI_INI',
+    ],
+
+    // HARUS di luar /var/www, supaya rekaman tidak bisa diunduh langsung
+    // lewat alamat. Keluarnya hanya lewat api/bukti.php dan api/adab.php
+    // yang memeriksa hak akses dulu.
+    //
+    //   sudo mkdir -p /var/lib/tasmimu/bukti
+    //   sudo chown -R www-data:www-data /var/lib/tasmimu
+    //   sudo chmod 750 /var/lib/tasmimu
+    'bukti_dir' => '/var/lib/tasmimu/bukti',
+
+    // Berapa hari rekaman bukti disimpan sebelum dihapus otomatis.
+    // Dijalankan oleh tools/bersihkan.php lewat cron.
+    'bukti_hari' => 30,
+
+    // Lama rekaman bukti per sesi, dalam detik.
+    'rekam_detik' => 10,
+
+    // Zona waktu untuk PHP dan MySQL sekaligus. WIB, WITA, atau WIT:
+    // Asia/Jakarta, Asia/Makassar, Asia/Jayapura.
+    'zona' => 'Asia/Jakarta',
+
+    // Syarat lisensi Tanzil. Jangan dihapus.
+    'kredit_teks' => 'Tanzil Quran Text, Copyright (C) 2007-2026 Tanzil Project, '
+        . 'lisensi Creative Commons Attribution 3.0. Sumber: https://tanzil.net',
+];

@@ -1,0 +1,32 @@
+== pasang rumah: Ayah (orang tua) dan Kakak (anak)
+== layar pilih profil
+  LULUS  tombol Area orang tua ada
+  LULUS  tombol Tambah profil ada
+  LULUS  kartu Ayah tidak lagi berlabel area orang tua
+  LULUS  mengetuk Ayah membuka beranda murajaah
+  LULUS  beranda murajaah Ayah terbuka
+  LULUS  sapaan memakai nama Ayah
+  LULUS  beranda Ayah tidak menyapa Kakak
+== Ayah murajaah Al-Baqarah 121 sampai selesai
+  LULUS  mushaf terbuka, sesi dibuat
+  LULUS  sesi tercatat atas nama Ayah
+  LULUS  api/sesi menerima setoran Ayah
+  LULUS  sesi Ayah berstatus selesai
+  LULUS  layar selesai terbuka untuk Ayah
+  LULUS  riwayat Ayah terbuka
+== rekap orang tua memuat Ayah dan Kakak
+  LULUS  judul Murajaah keluarga
+  LULUS  tombol Tambah anak ada
+  LULUS  Kakak tampil di rekap
+  LULUS  Ayah tampil di rekap
+  LULUS  rincian Ayah terbuka dari area orang tua
+== anak tetap bisa murajaah seperti biasa
+  LULUS  beranda Kakak terbuka
+  LULUS  sapaan memakai nama Kakak
+  LULUS  beranda Kakak tidak menyapa Ayah
+== Tambah anak lewat tombol baru
+  LULUS  jangkar #tambah ada di halaman Setelan
+  LULUS  Adik bertambah
+
+== HASIL: 23 lulus, 0 gagal
+peringatan PHP di log: 0

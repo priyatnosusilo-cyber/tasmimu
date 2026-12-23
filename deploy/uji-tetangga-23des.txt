@@ -1,0 +1,59 @@
+basis data uji dikosongkan: 0 rumah
+== 1. Pengelola memasang rumah pertama
+  LULUS  pasang mengalihkan ke index
+  LULUS  rumah pertama jadi pengelola
+== 2. Pengelola membuat keluarga tetangga
+  LULUS  PIN tampil format 0000-0000
+  LULUS  PIN polos tidak tersimpan di basis data
+  LULUS  keluarga baru: rekam suara mati
+== 3. Tetangga menyambungkan perangkat, PIN diketik dengan tanda hubung
+  LULUS  PIN tetangga diterima
+  LULUS  perangkat masuk ke rumah yang benar
+  LULUS  index mengarahkan ke persetujuan
+== 4. Sebelum setuju, semua halaman orang tua tertutup
+  LULUS  ortu.php dialihkan ke persetujuan
+  LULUS  ortu_setelan.php dialihkan ke persetujuan
+  LULUS  ortu_motivasi.php dialihkan ke persetujuan
+  LULUS  ortu_suara.php dialihkan ke persetujuan
+  LULUS  ortu_keluarga.php ditolak untuk tetangga
+== 5. Persetujuan
+  LULUS  tanpa centang wali: ditolak, tetap di halaman
+  LULUS  belum ada catatan persetujuan
+  LULUS  dengan dua centang: lanjut ke setelan
+  LULUS  persetujuan tercatat dengan versi
+  LULUS  profil orang tua dibuat, avatar berkerudung
+  LULUS  ortu_keluarga.php sekarang 403 untuk tetangga
+== 6. Tetangga menambah anak, lalu mencoba menyalakan rekam suara tanpa izin
+  LULUS  anak tetangga dibuat
+  LULUS  rekam suara tetap mati (tidak disetujui)
+== 7. Tetangga mencoba menembus rumah pengelola
+  LULUS  memilih profil anak pengelola: tidak masuk
+  LULUS  ortu_anak.php anak pengelola: bukan 200
+  LULUS  nama anak pengelola tidak muncul sama sekali
+  LULUS  mematikan kutipan bawaan: tidak berubah
+  LULUS  mencabut tanda periksa kutipan bawaan: tidak berubah
+== 8. Ganti PIN tetangga oleh pengelola
+  LULUS  PIN lama tidak bisa lagi
+  LULUS  PIN baru bisa
+  LULUS  perangkat lama tetangga tetap tersambung
+== 9. Pengelola tidak bisa memakai PIN yang sama dengan tetangga
+  LULUS  PIN kembar ditolak
+  LULUS  PIN pengelola masih yang lama
+== 10. Kuota
+  LULUS  keluarga ketiga ditolak karena kuota 2
+  LULUS  kuota tidak bisa di bawah jumlah keluarga
+  LULUS  nama pengelola tampil di privasi
+== 11. Isi data lengkap untuk keluarga C, lalu pengelola menghapusnya
+  LULUS  nama salah: tidak dihapus
+  LULUS  nama benar (beda huruf besar kecil): semua baris keluarga C habis
+  LULUS  berkas rekaman bukti C terhapus dari disk
+  LULUS  berkas suara adab C terhapus dari disk
+  LULUS  data pengelola utuh
+  LULUS  keluarga B tidak tersentuh
+== 12. Tetangga menghapus keluarganya sendiri
+  LULUS  dialihkan ke sambung dengan pesan
+  LULUS  keluarga B habis
+  LULUS  perangkat B tidak dikenali lagi
+  LULUS  pengelola tidak punya tombol hapus diri
+
+== HASIL: 44 lulus, 0 gagal

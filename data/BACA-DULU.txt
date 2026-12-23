@@ -1,0 +1,43 @@
+Folder ini tempat berkas teks Al-Qur'an dari Tanzil Project.
+Berkasnya tidak ikut masuk git, harus diunduh sendiri.
+
+Cara mengunduh, di https://tanzil.net/download
+
+1. Pilih "Uthmani", jenis keluaran "Text", seluruh Al-Qur'an, lalu unduh.
+   Simpan di folder ini dengan nama persis: quran-uthmani.txt
+
+2. Ulangi, pilih versi tanpa harakat ("Simple Clean" atau "Simple Enhanced"
+   tanpa tanda baca), simpan dengan nama persis: quran-simple-clean.txt
+
+3. Pilihan tambahan tapi sangat disarankan: unduh metadata Al-Qur'an
+   (quran-data.xml). Berkas ini yang mengisi nama surah dan nomor juz.
+   Tanpa berkas ini nama surah jadi "Surah 78" dan kolom juz kosong.
+
+Setelah ketiganya ada di sini, jalankan:
+    C:\xampp\php\php.exe tools\import_quran.php
+    C:\xampp\php\php.exe tools\cek_impor.php
+
+Catatan lisensi. Teks Tanzil memakai Creative Commons Attribution 3.0:
+salinan persis boleh disebar, mengubah teksnya tidak diizinkan, sumbernya
+harus disebut, dan harus ada tautan ke tanzil.net. Karena itu harakat
+tidak boleh dicopot sendiri dengan skrip, tapi diambil dari varian teks
+yang memang disediakan Tanzil. Kredit sumber sudah dipasang di kaki
+setiap halaman lewat config.php.
+
+------------------------------------------------------------------------
+ARTI (TERJEMAHAN) - pilihan, untuk arti kecil di bawah ayat
+
+Di https://tanzil.net/trans/ cari "Indonesian", pilih terjemahan
+Kementerian Agama (id.indonesian), format teks yang memakai nomor ayat
+(tiap baris: surah|ayat|teks). Simpan di folder ini dengan nama persis:
+    terjemah-id.txt
+
+Lalu jalankan:
+    C:\xampp\php\php.exe tools\import_terjemah.php
+
+Catatan lisensi. Terjemahan di Tanzil hanya untuk keperluan non-komersial.
+TasmiMu gratis, jadi boleh. Kalau suatu saat aplikasi ini dijual, ganti
+dengan terjemahan Kemenag dari QuranEnc.com (unduh CSV), lalu jalankan:
+    php tools/import_terjemah.php data/berkas.csv --kredit="Terjemahan Kementerian Agama RI, QuranEnc.com versi X"
+Teks terjemahan tidak boleh diubah, dan kreditnya tampil sendiri di kaki
+halaman.
