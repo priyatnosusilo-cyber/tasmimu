@@ -125,6 +125,12 @@ kepala('Panduan', null, null, true);
     tercapai, potongan kembali ke awal sebagai putaran baru. Target juga bisa dibuat <b>acak</b>:
     potongan dipilih acak, tapi yang paling jarang dimurajaah didahulukan, jadi seluruh target tetap
     kebagian merata. Urut atau acak bisa diganti kapan saja dari menu Target hafalan.</p>
+    <p><b>Komitmen dan verifikasi hafalan.</b> Di menu <b>Hafalan</b> orang tua mencatat hafalan yang
+    dipegang saat ini (komitmen), per juz atau per surah. Setiap pembaruan disimpan bertanggal, jadi
+    naik turunnya terlihat, misalnya 2 juz, lalu 1,5 juz karena ada yang lupa, lalu 5 juz. Verifikasi
+    adalah hasil simakan orang tua untuk satu bagian: mutqin, lulus dengan catatan, atau belum lulus,
+    lengkap dengan tanggal dan catatannya. Verifikasi berlaku 3 bulan. Angka komitmen dan terverifikasi
+    tampil di dashboard orang tua, dihitung dalam juz dan halaman mushaf Madinah.</p>
     <p>Tingkat bisa diganti lewat kotak <b>Tingkat</b> di bawah tombol Mulai. Kalau tidak
     diganti, aplikasi memakai tingkat terakhir anak di juz itu.</p>
     <p>Kalau ada ayat yang jatuh tempo diulang hari ini, bagian <b>Ayat yang menunggu</b>

@@ -7,6 +7,7 @@ require_once __DIR__ . '/inc/antrean.php';
 require_once __DIR__ . '/inc/adab.php';
 require_once __DIR__ . '/inc/motivasi.php';
 require_once __DIR__ . '/inc/dasbor.php';
+require_once __DIR__ . '/inc/hafalan.php';
 
 /**
  * Dashboard orang tua. Urutannya menjawab satu pertanyaan dulu: apa yang
@@ -20,6 +21,21 @@ $admin = (int)$rumah['admin'] === 1;
 
 $profil  = ringkasan_profil($rid);
 $perlu   = perlu_perhatian($rumah, $profil);
+// Hafalan per orang: komitmen dan terverifikasi, plus pengingat verifikasi ulang.
+$hafal = [];
+foreach ($profil as $a) {
+    $hafal[(int)$a['id']] = hafalan_ringkas((int)$a['id']);
+    $hr = $hafal[(int)$a['id']];
+    if ($hr['perlu_ulang']['juz'] > 0) {
+        $perlu[] = ['jenis' => 'w', 'teks' => $a['nama'] . ': ' . angka_juz($hr['perlu_ulang']['juz'])
+                    . ' juz terakhir diverifikasi lebih dari ' . VERIFIKASI_BERLAKU_BULAN . ' bulan lalu',
+                    'link' => 'ortu_hafalan.php?profil=' . (int)$a['id']];
+    }
+    if ($hr['rawan_ayat'] >= 3) {
+        $perlu[] = ['jenis' => 'w', 'teks' => $a['nama'] . ': ' . $hr['rawan_ayat'] . ' ayat dalam komitmen sering macet bulan ini, layak disimak ulang',
+                    'link' => 'ortu_hafalan.php?profil=' . (int)$a['id']];
+    }
+}
 
 $macet_bersama = ambil(
     "SELECT sr.nama_latin, a.nomor, COUNT(*) AS kali, COUNT(DISTINCT s.profil_id) AS orang
@@ -52,6 +68,7 @@ function ikon_menu(string $nama): string
         'kutipan' => '<path d="M5 6h14v10H9l-4 3.5z"/><path d="M9 10h6M9 13h4"/>',
         'suara'   => '<rect x="9" y="3.5" width="6" height="10" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5v3"/>',
         'profil'  => '<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-3.8 3.6-6 7-6s6.2 2.2 7 6"/>',
+        'hafalan' => '<path d="M4.5 5.5c2.6-1 5.1-.8 7.5.8v13c-2.4-1.6-4.9-1.8-7.5-.8z"/><path d="M19.5 5.5c-2.6-1-5.1-.8-7.5.8v13c2.4-1.6 4.9-1.8 7.5-.8z"/><path d="M15 10.5l1.4 1.4 2.4-2.6"/>',
         'target'  => '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.8"/><circle cx="12" cy="12" r="1.3"/>',
         'panduan' => '<path d="M5 4.5h9a3 3 0 0 1 3 3V20H8a3 3 0 0 1-3-3z"/><path d="M17 20h2V7"/><path d="M8.5 9h5M8.5 12.5h5"/>',
     ];
@@ -95,6 +112,15 @@ kepala('Orang tua', null, $rumah['nama']);
         <span class="cincin kecil" style="--p:<?= $persen ?>;--w:<?= h($a['warna']) ?>" title="Sesi hari ini">
           <span><?= (int)$a['hari_ini'] ?><small>/<?= $target ?></small></span></span>
       </div>
+
+      <?php $hr = $hafal[(int)$a['id']] ?? null; if ($hr && ($hr['k']['juz'] > 0 || $hr['terverifikasi']['juz'] > 0)):
+          $pv = $hr['k']['juz'] > 0 ? min(100, (int)round($hr['terverifikasi']['juz'] / $hr['k']['juz'] * 100)) : 100; ?>
+      <div class="ka-hafalan">
+        <span>Hafalan <b><?= angka_juz($hr['k']['juz']) ?> juz</b></span>
+        <span>terverifikasi <b><?= angka_juz($hr['terverifikasi']['juz']) ?></b></span>
+        <span class="ka-hbar" aria-hidden="true"><i style="width:<?= $pv ?>%"></i></span>
+      </div>
+      <?php endif; ?>
 
       <div class="ka-angka">
         <span><b><?= (int)$a['rentetan'] ?></b> hari beruntun</span>
@@ -146,6 +172,7 @@ kepala('Orang tua', null, $rumah['nama']);
   <?php endif; ?>
 
   <nav class="menu-ikon" aria-label="Menu orang tua">
+    <a href="ortu_hafalan.php"><?= ikon_menu('hafalan') ?><span>Hafalan</span></a>
     <a href="ortu_target.php"><?= ikon_menu('target') ?><span>Target hafalan</span>
       <?php if ($jml_target > 0): ?><em><?= $jml_target ?></em><?php endif; ?></a>
     <a href="ortu_setelan.php"><?= ikon_menu('setelan') ?><span>Setelan</span></a>

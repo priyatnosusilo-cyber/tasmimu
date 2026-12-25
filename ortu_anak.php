@@ -5,6 +5,7 @@ require_once __DIR__ . '/inc/tingkat.php';
 require_once __DIR__ . '/inc/antrean.php';
 require_once __DIR__ . '/inc/pilih_surah.php';
 require_once __DIR__ . '/inc/target.php';
+require_once __DIR__ . '/inc/hafalan.php';
 
 $rumah = wajib_ortu();
 $rid   = (int)$rumah['id'];
@@ -190,6 +191,14 @@ kepala($a['nama'], null, 'anak · ' . $rumah['nama']);
       <?php if ($s['catatan']): ?><div class="sub"><?= h($s['catatan']) ?></div><?php endif; ?>
     </div>
   <?php endforeach; endif; ?>
+
+  <?php $hr = hafalan_ringkas($id); ?>
+  <div class="sechead"><h2>Hafalan</h2><span><?= $hr['komitmen'] ? 'komitmen per ' . h(date('d M Y', strtotime($hr['komitmen']['tanggal']))) : 'belum ada komitmen' ?></span></div>
+  <div class="hr-angka kecil">
+    <div><b><?= angka_juz($hr['k']['juz']) ?></b><span>juz komitmen</span></div>
+    <div class="v"><b><?= angka_juz($hr['terverifikasi']['juz']) ?></b><span>juz terverifikasi</span></div>
+  </div>
+  <div class="btnrow"><a class="btn sm pri" href="ortu_hafalan.php?profil=<?= $id ?>">Komitmen dan verifikasi</a></div>
 
   <div class="sechead"><h2>Target hafalan</h2><span><?= count($target) ?> aktif</span></div>
   <?php foreach ($target as $t): target_kartu($t, target_keadaan($t, $id), false); endforeach; ?>
