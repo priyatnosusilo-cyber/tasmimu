@@ -5,30 +5,30 @@ dan teks Qur'an sudah ada. Untuk pembaruan, pakai bagian berikut.
 
 ## Pembaruan
 
-Di laptop, dari `C:\xampp\htdocs\tasmimu`, setelah perubahan di-commit:
+Sejak 25 Desember 2026 server menarik kode langsung dari GitHub. Di laptop,
+dari `C:\xampp\htdocs\tasmimu`, setelah perubahan diuji dan di-commit:
 
 ```powershell
-git archive --format=tar.gz --prefix=tasmimu/ -o ..\tasmimu_update.tar.gz HEAD
-scp ..\tasmimu_update.tar.gz ubuntu@IP-TAILSCALE-SERVER:/tmp/
+git push
+ssh ubuntu@IP-TAILSCALE-SERVER "sudo tasmimu-perbarui"
 ```
 
-Di server:
+`tasmimu-perbarui` mengambil cadangan basis data ke
+`/home/ubuntu/cadangan-harian/tasmimu` (14 terakhir disimpan), menarik kode,
+menjalankan `tools/migrasi.php --jalan`, memuat ulang PHP-FPM, lalu mengecek
+situs. `sudo tasmimu-perbarui --cek` hanya menampilkan commit yang belum
+terpasang. Perintahnya berhenti kalau ada berkas yang diubah langsung di server.
+
+`config.php` dan `data/` tidak ada di repo, jadi tidak pernah tersentuh: config
+berisi sandi basis data server, data berisi teks Tanzil yang sudah terimpor.
+Berkas yang dihapus dari repo ikut terhapus di server saat pembaruan.
+
+Skripnya ada di `deploy/tasmimu-perbarui.sh`. Bila skrip itu berubah, pasang
+ulang di server:
 
 ```bash
-cd /tmp && rm -rf /tmp/tasmimu && tar xzf tasmimu_update.tar.gz
-sudo rsync -a --exclude config.php --exclude data/ /tmp/tasmimu/ /var/www/tasmimu/
-sudo chown -R www-data:www-data /var/www/tasmimu
-cd /var/www/tasmimu && sudo -u www-data php tools/migrasi.php --jalan | tail -3
-sudo systemctl reload php8.3-fpm
-rm -rf /tmp/tasmimu /tmp/tasmimu_update.tar.gz
+sudo install -m 755 /var/www/tasmimu/deploy/tasmimu-perbarui.sh /usr/local/bin/tasmimu-perbarui
 ```
-
-`config.php` dan `data/` sengaja tidak ditimpa: config berisi sandi basis data
-server, data berisi teks Tanzil yang sudah terimpor. `reload php8.3-fpm`
-membuang cache kode PHP lama, tanpa itu perubahan kadang belum terlihat.
-
-Catatan: paket rilis dibuat dengan `git archive` ditambah tiga berkas Tanzil di
-`data/`, karena berkas itu ditahan `.gitignore` dan tidak ikut lewat GitHub.
 
 Pola kerjanya seperti biasa: blok di bawah Anda paste di PowerShell, hasilnya
 Anda tempel balik ke chat. Saya tidak punya jalan ke SP_VPS dari sisi saya,
