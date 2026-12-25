@@ -275,29 +275,72 @@
     d.append('tingkat', ke);
     d.append('acak', S.acak);
 
-    fetch('api/tingkat.php', { method: 'POST', body: d })
-      .then(function (r) { return r.json(); })
-      .then(function (j) {
-        pindahJalan = false;
-        if (!j || !j.ok || !j.ayat || j.ayat.length !== S.ayat.length) {
-          kabarTingkat('Tingkat tidak bisa diganti. Coba lagi.');
-          if (lalu) lalu(false);
-          return;
-        }
-        S.ayat = j.ayat;
-        S.tingkat = ke;
-        [].forEach.call(document.querySelectorAll('.lv'), function (x) {
-          x.setAttribute('aria-pressed', parseInt(x.getAttribute('data-lv'), 10) === ke ? 'true' : 'false');
+    kirimTingkat(d, 0, function (j, galat) {
+      pindahJalan = false;
+      if (galat || !j || !j.ok || !j.ayat || j.ayat.length !== S.ayat.length) {
+        kabarTingkat(galat || 'Tingkat tidak bisa diganti. Coba lagi.');
+        if (lalu) lalu(false);
+        return;
+      }
+      S.ayat = j.ayat;
+      S.tingkat = ke;
+      [].forEach.call(document.querySelectorAll('.lv'), function (x) {
+        x.setAttribute('aria-pressed', parseInt(x.getAttribute('data-lv'), 10) === ke ? 'true' : 'false');
+      });
+      tandaiAcak();
+      gambar();
+      if (lalu) lalu(true, j);
+    });
+  }
+
+  // Satu kali coba ulang kalau sambungan putus sebentar (sinyal HP naik turun).
+  // Jawaban yang bukan JSON (token kedaluwarsa) dan sesi yang sudah ditutup
+  // diberi pesan yang jelas, bukan "coba lagi" yang tidak akan pernah berhasil.
+  function kirimTingkat(d, ke, selesai) {
+    fetch('api/tingkat.php', { method: 'POST', body: d, credentials: 'same-origin' })
+      .then(function (r) {
+        return r.text().then(function (t) {
+          var j = null;
+          try { j = JSON.parse(t); } catch (e) { j = null; }
+          if (r.status === 400) return selesai(null, 'Halaman ini sudah lama terbuka. Muat ulang halaman, lalu pilih tingkat lagi.');
+          if (r.status === 404) return selesai(null, 'Sesi ini sudah ditutup. Kembali ke beranda untuk mulai lagi.');
+          if (!r.ok || !j) {
+            if (ke < 1) return setTimeout(function () { kirimTingkat(d, ke + 1, selesai); }, 700);
+            return selesai(null, 'Server sedang sibuk. Tingkat belum diganti, coba lagi sebentar.');
+          }
+          selesai(j, null);
         });
-        gambar();
-        if (lalu) lalu(true, j);
       })
       .catch(function () {
-        pindahJalan = false;
-        kabarTingkat('Tidak tersambung. Tingkat belum diganti.');
-        if (lalu) lalu(false);
+        if (ke < 1) return setTimeout(function () { kirimTingkat(d, ke + 1, selesai); }, 700);
+        selesai(null, 'Tidak tersambung. Tingkat belum diganti.');
       });
   }
+
+  // Tombol 30/50/70 hanya tampil di tingkat acak, dan ikut muncul kalau
+  // pindah ke acak di tengah sesi.
+  var kotakAcak = document.getElementById('pilih-acak');
+  function tandaiAcak() {
+    if (!kotakAcak) return;
+    kotakAcak.hidden = S.tingkat !== 6 || mode === 'simak';
+    [].forEach.call(kotakAcak.querySelectorAll('[data-acak]'), function (x) {
+      var on = parseInt(x.getAttribute('data-acak'), 10) === S.acak;
+      x.classList.toggle('pri', on);
+      x.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+  if (kotakAcak) kotakAcak.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-acak]');
+    if (!b || terkirim || pindahJalan) return;
+    var pc = parseInt(b.getAttribute('data-acak'), 10);
+    if (pc === S.acak) return;
+    var lama = S.acak;
+    S.acak = pc;
+    gantiTingkat(6, function (ok) {
+      if (ok) kabarTingkat('Sekarang ' + pc + '% kata ditutup.');
+      else { S.acak = lama; tandaiAcak(); }
+    });
+  });
 
   document.getElementById('levels').addEventListener('click', function (e) {
     var b = e.target.closest('.lv');

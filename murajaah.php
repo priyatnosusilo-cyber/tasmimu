@@ -106,15 +106,15 @@ kepala($surah['nama_latin'], $p, 'ayat ' . $awal . ' sampai ' . $akhir . $label_
     <p class="kabar-tingkat" id="kabar-tingkat" role="status" hidden></p>
   </div>
 
-  <?php if ($tingkat === 6): ?>
-  <div class="btnrow" style="margin-top:0">
+  <!-- Persen kata yang ditutup pada tingkat acak. Diganti lewat api/tingkat.php,
+       bukan memuat ulang halaman, supaya sesi dan tanda yang sudah dibuat tidak hilang. -->
+  <div class="btnrow pilih-acak" id="pilih-acak" style="margin-top:0"<?= $tingkat === 6 ? '' : ' hidden' ?>>
     <span class="lbl" style="align-self:center;margin:0 6px 0 0">Ditutup</span>
     <?php foreach ([30, 50, 70] as $pc): ?>
-      <a class="btn sm<?= $pc === $acak ? ' pri' : '' ?>"
-         href="?surah=<?= $surah_id ?>&awal=<?= $awal ?>&akhir=<?= $akhir ?>&tingkat=6&acak=<?= $pc ?>&asal=<?= h($asal) ?>"><?= $pc ?>%</a>
+      <button type="button" class="btn sm<?= $pc === $acak ? ' pri' : '' ?>" data-acak="<?= $pc ?>"
+              aria-pressed="<?= $pc === $acak ? 'true' : 'false' ?>"><?= $pc ?>%</button>
     <?php endforeach; ?>
   </div>
-  <?php endif; ?>
 
   <div class="mushaf" id="mushaf"></div>
   <?php if (array_filter(array_column($muatan, 'arti'))): ?>
