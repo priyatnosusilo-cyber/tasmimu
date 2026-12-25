@@ -122,7 +122,9 @@ kepala('Panduan', null, null, true);
     berapa ayat sekali murajaah. Di beranda anak, kartu target menunjukkan hitungan hari ini dan
     potongan berikutnya. Tiap selesai, layar selesai langsung menawarkan potongan sesudahnya,
     jadi murajaah puluhan kali sehari tidak perlu bolak-balik ke beranda. Setelah ujung target
-    tercapai, potongan kembali ke awal sebagai putaran baru.</p>
+    tercapai, potongan kembali ke awal sebagai putaran baru. Target juga bisa dibuat <b>acak</b>:
+    potongan dipilih acak, tapi yang paling jarang dimurajaah didahulukan, jadi seluruh target tetap
+    kebagian merata. Urut atau acak bisa diganti kapan saja dari menu Target hafalan.</p>
     <p>Tingkat bisa diganti lewat kotak <b>Tingkat</b> di bawah tombol Mulai. Kalau tidak
     diganti, aplikasi memakai tingkat terakhir anak di juz itu.</p>
     <p>Kalau ada ayat yang jatuh tempo diulang hari ini, bagian <b>Ayat yang menunggu</b>

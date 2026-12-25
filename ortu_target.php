@@ -23,6 +23,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $kali  = max(1, min(TARGET_KALI_MAKS, (int)($_POST['kali'] ?? 1)));
         $pot   = (int)($_POST['potongan'] ?? 5);
         $pot   = in_array($pot, TARGET_POTONGAN, true) ? $pot : 5;
+        $urut  = ($_POST['urutan'] ?? '') === 'acak' ? 'acak' : 'urut';
         $tm    = tingkat_sah((int)($_POST['tingkat'] ?? TINGKAT_BAWAAN));
         $tg    = trim((string)($_POST['tenggat'] ?? ''));
         $tg    = preg_match('/^\d{4}-\d{2}-\d{2}$/', $tg) ? $tg : null;
@@ -33,9 +34,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $r  = target_rentang_juz($ja, $jb);
             if ($r) {
                 jalan('INSERT INTO target (rumah_id, profil_id, jenis, juz_awal, juz_akhir, ayat_id_awal, ayat_id_akhir,
-                                           kali_sehari, potongan, tingkat_min, tenggat)
-                       VALUES (?,?,?,?,?,?,?,?,?,?,?)',
-                      [$rid, $pid, 'juz', $ja, $jb, $r[0], $r[1], $kali, $pot, $tm, $tg]);
+                                           kali_sehari, potongan, urutan, tingkat_min, tenggat)
+                       VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
+                      [$rid, $pid, 'juz', $ja, $jb, $r[0], $r[1], $kali, $pot, $urut, $tm, $tg]);
                 $pesan = 'Target dibuat.';
             }
         } else {
@@ -45,9 +46,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $r  = $s ? target_rentang_surah((int)$s['id'], $aw, $ak) : null;
             if ($r) {
                 jalan('INSERT INTO target (rumah_id, profil_id, jenis, surah_id, ayat_awal, ayat_akhir, ayat_id_awal, ayat_id_akhir,
-                                           kali_sehari, potongan, tingkat_min, tenggat)
-                       VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
-                      [$rid, $pid, 'surah', (int)$s['id'], $aw, $ak, $r[0], $r[1], $kali, $pot, $tm, $tg]);
+                                           kali_sehari, potongan, urutan, tingkat_min, tenggat)
+                       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)',
+                      [$rid, $pid, 'surah', (int)$s['id'], $aw, $ak, $r[0], $r[1], $kali, $pot, $urut, $tm, $tg]);
                 $pesan = 'Target dibuat.';
             } else {
                 $galat = 'Surah atau rentang ayatnya tidak sah.';
@@ -58,6 +59,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         jalan('UPDATE target SET kali_sehari = ? WHERE id = ? AND profil_id = ? AND rumah_id = ?',
               [$kali, (int)($_POST['tid'] ?? 0), $pid, $rid]);
         $pesan = 'Jumlah per hari diubah.';
+    } elseif ($aksi === 'ubah_urutan') {
+        $urut = ($_POST['urutan'] ?? '') === 'acak' ? 'acak' : 'urut';
+        jalan('UPDATE target SET urutan = ? WHERE id = ? AND profil_id = ? AND rumah_id = ?',
+              [$urut, (int)($_POST['tid'] ?? 0), $pid, $rid]);
+        $pesan = $urut === 'acak' ? 'Target sekarang acak.' : 'Target sekarang urut.';
     } elseif ($aksi === 'matikan') {
         jalan('UPDATE target SET aktif = 0 WHERE id = ? AND profil_id = ? AND rumah_id = ?',
               [(int)($_POST['tid'] ?? 0), $pid, $rid]);
@@ -97,6 +103,14 @@ kepala('Target hafalan', null, $rumah['nama']);
         <div class="target-alat">
           <span class="pill"><?= h(nama_tingkat(tingkat_sah((int)$t['tingkat_min']))) ?> ke atas</span>
           <span class="pill">per <?= h(target_potongan_nama((int)$t['potongan'])) ?></span>
+          <form method="post">
+            <input type="hidden" name="csrf" value="<?= h($csrf) ?>">
+            <input type="hidden" name="aksi" value="ubah_urutan">
+            <input type="hidden" name="profil" value="<?= (int)$a['id'] ?>">
+            <input type="hidden" name="tid" value="<?= (int)$t['id'] ?>">
+            <input type="hidden" name="urutan" value="<?= $t['urutan'] === 'acak' ? 'urut' : 'acak' ?>">
+            <button class="btn sm" type="submit"><?= $t['urutan'] === 'acak' ? 'Acak, ganti ke urut' : 'Urut, ganti ke acak' ?></button>
+          </form>
           <form method="post" class="ubah-kali">
             <input type="hidden" name="csrf" value="<?= h($csrf) ?>">
             <input type="hidden" name="aksi" value="ubah_kali">
@@ -173,6 +187,13 @@ kepala('Target hafalan', null, $rumah['nama']);
       </select></div>
     <p class="hint" id="ket-hitung"></p>
 
+    <div class="field"><span class="lbl">Urutan potongan</span></div>
+    <div class="pilih-jenis" role="radiogroup" aria-label="Urutan potongan" style="margin-top:-6px">
+      <label><input type="radio" name="urutan" value="urut" checked><span>Urut</span></label>
+      <label><input type="radio" name="urutan" value="acak"><span>Acak</span></label>
+    </div>
+    <p class="hint" id="ket-urutan">Urut: melanjutkan dari potongan terakhir sampai ujung target.</p>
+
     <div class="field"><span class="lbl">Tingkat paling mudah</span>
       <select name="tingkat"><?php foreach (URUT_TINGKAT as $i => $n): ?>
         <option value="<?= $n ?>"<?= $n === TINGKAT_BAWAAN ? ' selected' : '' ?>><?= $i + 1 ?>. <?= h(TINGKAT[$n]['nama']) ?></option><?php endforeach; ?></select></div>
@@ -222,6 +243,11 @@ kepala('Target hafalan', null, $rumah['nama']);
     }
   }
   f.addEventListener('change', function (e) {
+    if (e.target.name === 'urutan') {
+      document.getElementById('ket-urutan').textContent = e.target.value === 'acak'
+        ? 'Acak: potongan dipilih acak, yang paling jarang dimurajaah lebih dulu, jadi seluruh target tetap kebagian merata.'
+        : 'Urut: melanjutkan dari potongan terakhir sampai ujung target.';
+    }
     if (e.target.name === 'jenis') {
       [].forEach.call(f.querySelectorAll('.panel-jenis'), function (p) { p.hidden = p.dataset.jenis !== jenis(); });
     }

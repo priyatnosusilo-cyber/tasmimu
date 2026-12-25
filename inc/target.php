@@ -89,11 +89,15 @@ function target_keadaan(array $t, int $profil_id): array
     if ($mulai < $id_a || $mulai > $id_b) {
         $mulai = $id_a;
     }
+    if (($t['urutan'] ?? 'urut') === 'acak') {
+        [$mulai, $putaran] = target_mulai_acak($t, $profil_id);
+    }
 
     $lanjut = target_potongan($t, $mulai, $profil_id);
 
     return [
         'nama'     => target_nama($t),
+        'acak'     => ($t['urutan'] ?? 'urut') === 'acak',
         'hari_ini' => $hari_ini,
         'kali'     => $kali,
         'tercapai' => $hari_ini >= $kali,
@@ -103,6 +107,61 @@ function target_keadaan(array $t, int $profil_id): array
         'putaran'  => $putaran,
         'lanjut'   => $lanjut,
     ];
+}
+
+/**
+ * Awal potongan untuk target acak. Dipilih dari awal-awal potongan yang paling
+ * jarang dimurajaah, jadi acak tapi tetap merata ke seluruh target. Acakannya
+ * diberi benih dari jumlah sesi yang sudah selesai, sehingga potongan yang
+ * tampil di beranda sama dengan yang dibuka, dan baru berganti setelah satu
+ * sesi selesai. Putaran = berapa kali semua potongan sudah kebagian.
+ *
+ * @return array{0:int,1:int} id ayat awal potongan, jumlah putaran
+ */
+function target_mulai_acak(array $t, int $profil_id): array
+{
+    $tid = (int)$t['id'];
+    $id_a = (int)$t['ayat_id_awal'];
+    $id_b = (int)$t['ayat_id_akhir'];
+    $p = (int)$t['potongan'];
+
+    $awal = [];
+    $pertama = [];   // nomor ayat pertama tiap surah di dalam rentang
+    foreach (ambil('SELECT id, surah_id, nomor FROM ayat WHERE id BETWEEN ? AND ? ORDER BY id', [$id_a, $id_b]) as $a) {
+        $sr = (int)$a['surah_id'];
+        if (!isset($pertama[$sr])) {
+            $pertama[$sr] = (int)$a['nomor'];
+        }
+        $jarak = (int)$a['nomor'] - $pertama[$sr];
+        if ($jarak === 0 || ($p > 0 && $jarak % $p === 0)) {
+            $awal[] = (int)$a['id'];
+        }
+    }
+    if (!$awal) {
+        return [$id_a, 0];
+    }
+
+    $kali = [];
+    foreach (ambil(
+        "SELECT sa.ayat_id, COUNT(*) AS n FROM sesi_ayat sa JOIN sesi s ON s.id = sa.sesi_id
+          WHERE s.profil_id = ? AND s.target_id = ? AND s.status = 'selesai' AND sa.ayat_id BETWEEN ? AND ?
+          GROUP BY sa.ayat_id", [$profil_id, $tid, $id_a, $id_b]) as $r) {
+        $kali[(int)$r['ayat_id']] = (int)$r['n'];
+    }
+    $paling_jarang = PHP_INT_MAX;
+    foreach ($awal as $id) {
+        $paling_jarang = min($paling_jarang, $kali[$id] ?? 0);
+    }
+    $calon = array_values(array_filter($awal, fn($id) => ($kali[$id] ?? 0) === $paling_jarang));
+
+    $selesai = (int)(ambil1(
+        "SELECT COUNT(*) AS n FROM sesi WHERE profil_id = ? AND target_id = ? AND status = 'selesai'",
+        [$profil_id, $tid])['n'] ?? 0);
+    mt_srand(crc32($tid . ':' . $profil_id . ':' . $selesai));
+    $pilih = $calon[mt_rand(0, count($calon) - 1)];
+    mt_srand();
+
+    return [$pilih, $paling_jarang];
 }
 
 /**
@@ -170,7 +229,7 @@ function target_kartu(array $t, array $k, bool $untuk_anak = true): void
       </div>
       <div class="kt-bar" role="img" aria-label="Hari ini <?= $k['hari_ini'] ?> dari <?= $k['kali'] ?>"><i style="width:<?= $persen_hari ?>%"></i></div>
       <div class="kt-ket">
-        <span><?= $k['persen'] ?>% ayat sudah dimurajaah<?= $k['putaran'] > 0 ? ', ' . $k['putaran'] . ' putaran' : '' ?></span>
+        <span><?= $k['persen'] ?>% ayat sudah dimurajaah<?= $k['putaran'] > 0 ? ', ' . $k['putaran'] . ' putaran' : '' ?><?= $k['acak'] ? ', acak' : '' ?></span>
         <?php if (!empty($t['tenggat'])): ?><span>sampai <?= h(date('d M', strtotime((string)$t['tenggat']))) ?></span><?php endif; ?>
       </div>
       <?php if ($k['lanjut']): ?>
