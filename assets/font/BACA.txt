@@ -1,0 +1,10 @@
+Font Arab untuk teks Al-Qur'an, disimpan di server sendiri supaya tampilan
+sama di semua HP. Ketiganya berlisensi SIL Open Font License 1.1; teks
+lisensi lengkap ada di berkas LICENSE-*.txt di folder ini.
+
+  amiri-quran.woff2           Amiri Quran, The Amiri Project Authors
+  scheherazade-new-*.woff2    Scheherazade New, SIL Global
+  noto-naskh-arabic-*.woff2   Noto Naskh Arabic, The Noto Project Authors
+
+Berkas woff2 diambil dari paket Fontsource (subset huruf Arab), tanpa
+diubah.

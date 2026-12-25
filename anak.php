@@ -66,6 +66,33 @@ foreach ($peta as &$ps) {
     }
 }
 unset($ps);
+// Lanjutkan: sesi terakhir, lalu potongan berikutnya di surah yang sama
+// dengan panjang yang sama. Kalau surahnya sudah habis, ulangi rentang itu.
+$lanjut = null;
+$akhir = ambil1(
+    "SELECT s.surah_id, s.ayat_awal, s.ayat_akhir, s.selesai, sr.nama_latin, sr.jumlah_ayat,
+            (SELECT a.juz FROM ayat a WHERE a.surah_id = s.surah_id AND a.nomor = s.ayat_akhir) AS juz
+       FROM sesi s JOIN surah sr ON sr.id = s.surah_id
+      WHERE s.profil_id = ? AND s.status = 'selesai'
+      ORDER BY s.selesai DESC LIMIT 1",
+    [$pid]
+);
+if ($akhir) {
+    $aw = (int)$akhir['ayat_awal']; $ak = (int)$akhir['ayat_akhir']; $n = (int)$akhir['jumlah_ayat'];
+    $panjang = max(1, $ak - $aw + 1);
+    $habis = $ak >= $n;
+    $lanjut = [
+        'surah'  => (int)$akhir['surah_id'],
+        'nama'   => (string)$akhir['nama_latin'],
+        'awal'   => $habis ? $aw : $ak + 1,
+        'akhir'  => $habis ? $ak : min($n, $ak + $panjang),
+        'ulang'  => $habis,
+        'lalu'   => $aw . ($ak !== $aw ? ' sampai ' . $ak : ''),
+        'kapan'  => (string)$akhir['selesai'],
+        'tingkat'=> tingkat_sah($tingkat_juz[(int)($akhir['juz'] ?? 30)] ?? TINGKAT_BAWAAN),
+    ];
+}
+
 $lencana = ambil('SELECT * FROM lencana WHERE profil_id = ? ORDER BY didapat DESC LIMIT 8', [$pid]);
 
 $adab   = adab_untuk_halaman($rumah);
@@ -122,7 +149,17 @@ kepala('Halo, ' . $p['nama'], $p, null, true);
   </div></div>
 <?php endif; ?>
 
-<?php motivasi_kartu($m_anak); ?>
+<?php if ($lanjut):
+    $kapan = (int)floor((strtotime(date('Y-m-d')) - strtotime(date('Y-m-d', strtotime($lanjut['kapan'])))) / 86400); ?>
+  <a class="lanjut" href="murajaah.php?surah=<?= $lanjut['surah'] ?>&awal=<?= $lanjut['awal'] ?>&akhir=<?= $lanjut['akhir'] ?>&tingkat=<?= $lanjut['tingkat'] ?>">
+    <span class="lanjut-kiri">
+      <span class="lanjut-label"><?= $lanjut['ulang'] ? 'Ulangi' : 'Lanjutkan' ?></span>
+      <span class="lanjut-judul"><?= h($lanjut['nama']) ?> ayat <?= $lanjut['awal'] ?><?= $lanjut['akhir'] !== $lanjut['awal'] ? ' sampai ' . $lanjut['akhir'] : '' ?></span>
+      <span class="lanjut-ket">Terakhir ayat <?= h($lanjut['lalu']) ?>, <?= $kapan === 0 ? 'hari ini' : ($kapan === 1 ? 'kemarin' : $kapan . ' hari lalu') ?> · tingkat <?= h(nama_tingkat($lanjut['tingkat'])) ?></span>
+    </span>
+    <span class="lanjut-panah" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span>
+  </a>
+<?php endif; ?>
 
 <?php if ($per_surah): ?>
   <div class="sechead"><h2>Ayat yang menunggu</h2><span><?= count($antre) ?> ayat</span></div>
@@ -202,16 +239,21 @@ kepala('Halo, ' . $p['nama'], $p, null, true);
     </details>
   </form>
 
-  <div class="sechead"><h2>Peta juz 30</h2><span>yang sudah dikerjakan menyala</span></div>
+  <div class="sechead"><h2>Peta juz 30</h2><span>warna menunjukkan tingkat tertinggi</span></div>
   <div class="peta">
     <?php foreach ($peta as $s): $t = $s['tingkat']; ?>
       <a class="batu<?= $t === null ? '' : ' nyala p' . peringkat_tingkat((int)$t) ?>"
          href="murajaah.php?surah=<?= (int)$s['id'] ?>&awal=1&akhir=<?= min(10, (int)$s['jumlah_ayat']) ?>&tingkat=<?= $t === null ? TINGKAT_BAWAAN : (int)$t ?>"
          title="<?= h($s['nama_latin']) ?><?= $t === null ? ', belum pernah' : ', sampai ' . h(nama_tingkat((int)$t)) ?>">
         <span class="batu-no"><?= (int)$s['id'] ?></span>
-        <span class="batu-nama"><?= h($s['nama_latin']) ?></span>
+        <span class="batu-nama"><?= h(preg_replace('/^(Al|An|Ash|At|Ad|Az|As|Ar)-/', '', (string)$s['nama_latin'])) ?></span>
       </a>
     <?php endforeach; ?>
+  </div>
+
+  <div class="peta-ket" aria-hidden="true">
+    <span><i class="batu-warna"></i>belum</span>
+    <?php foreach (URUT_TINGKAT as $i => $n): ?><span><i class="batu-warna p<?= $i ?>"></i><?= h(TINGKAT[$n]['nama']) ?></span><?php endforeach; ?>
   </div>
 
   <?php if ($lencana): ?>
@@ -222,6 +264,8 @@ kepala('Halo, ' . $p['nama'], $p, null, true);
     <?php endforeach; ?>
   </div>
   <?php endif; ?>
+
+  <?php if ($m_anak): ?><div class="dasbor-kutipan"><?php motivasi_kartu($m_anak); ?></div><?php endif; ?>
 
   <div class="btnrow" style="margin-top:18px">
     <a class="btn sm" href="riwayat.php">Riwayat</a>

@@ -34,7 +34,10 @@ $jumlah = (int)(ambil1("SELECT COUNT(*) AS n FROM sesi s WHERE $where", $arg)['n
 $sesi = ambil(
     "SELECT s.*, sr.nama_latin,
             (SELECT COUNT(*) FROM sesi_ayat x WHERE x.sesi_id = s.id AND x.macet = 1) AS macet,
-            (SELECT COUNT(*) FROM bukti b WHERE b.sesi_id = s.id) AS rekaman
+            (SELECT COUNT(*) FROM bukti b WHERE b.sesi_id = s.id) AS rekaman,
+            (SELECT COUNT(*) FROM kesalahan_simakan k JOIN simakan m ON m.id = k.simakan_id
+              WHERE m.sesi_id = s.id) AS n_salah,
+            (SELECT nama FROM profil py WHERE py.id = s.penyimak_id) AS penyimak
        FROM sesi s JOIN surah sr ON sr.id = s.surah_id
       WHERE $where ORDER BY s.selesai DESC LIMIT $per OFFSET $lewat", $arg);
 $rekap = ambil1(
@@ -90,6 +93,7 @@ kepala($judul, $profil, $jumlah . ' sesi selesai');
         <?php if ((int)$s['macet'] > 0): ?><span class="pill w"><?= (int)$s['macet'] ?> macet</span><?php endif; ?>
         <?php if ((int)$s['laju_wajar'] === 0): ?><span class="pill w">terlalu cepat</span><?php endif; ?>
         <?php if ((int)$s['rekaman'] > 0): ?><span class="pill">rekaman</span><?php endif; ?>
+        <?php if (($s['mode'] ?? '') === 'simak'): ?><span class="pill g">disimak <?= h((string)$s['penyimak']) ?>, <?= (int)$s['n_salah'] ?> kesalahan</span><?php endif; ?>
       </div>
       <div class="m"><?= h(date('d M Y H:i', strtotime($s['mulai']))) ?>
         <?php $ta = (int)($s['tingkat_awal'] ?? $s['tingkat']); $tt = (int)$s['tingkat'];

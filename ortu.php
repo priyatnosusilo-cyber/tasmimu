@@ -6,36 +6,23 @@ require_once __DIR__ . '/inc/tingkat.php';
 require_once __DIR__ . '/inc/antrean.php';
 require_once __DIR__ . '/inc/adab.php';
 require_once __DIR__ . '/inc/motivasi.php';
+require_once __DIR__ . '/inc/dasbor.php';
+
+/**
+ * Dashboard orang tua. Urutannya menjawab satu pertanyaan dulu: apa yang
+ * perlu saya lakukan hari ini. Baru sesudah itu keadaan tiap anggota
+ * keluarga, ayat yang macet, dan menu. Kutipan di paling bawah.
+ */
 
 $rumah = wajib_ortu();
 $rid   = (int)$rumah['id'];
+$admin = (int)$rumah['admin'] === 1;
 
-$anak = ambil(
-    "SELECT p.id, p.nama, p.avatar, p.warna, p.target_sesi,
-            (SELECT COUNT(*) FROM sesi s WHERE s.profil_id = p.id AND s.status = 'selesai'
-              AND s.mulai >= DATE_SUB(CURDATE(), INTERVAL 7 DAY))                      AS sesi7,
-            (SELECT COALESCE(SUM(s.jumlah_kata),0) FROM sesi s WHERE s.profil_id = p.id
-              AND s.status = 'selesai' AND s.laju_wajar = 1
-              AND s.mulai >= DATE_SUB(CURDATE(), INTERVAL 7 DAY))                      AS kata7,
-            (SELECT COALESCE(SUM(s.jumlah_bantuan),0) FROM sesi s WHERE s.profil_id = p.id
-              AND s.status = 'selesai' AND s.laju_wajar = 1
-              AND s.mulai >= DATE_SUB(CURDATE(), INTERVAL 7 DAY))                      AS bantuan7,
-            (SELECT COUNT(*) FROM sesi s WHERE s.profil_id = p.id AND s.status = 'selesai'
-              AND s.laju_wajar = 0
-              AND s.mulai >= DATE_SUB(CURDATE(), INTERVAL 7 DAY))                      AS cepat7,
-            (SELECT COUNT(*) FROM antrean_ulang q WHERE q.profil_id = p.id
-              AND q.jatuh_tempo <= CURDATE())                                          AS antre,
-            (SELECT MAX(s.selesai) FROM sesi s WHERE s.profil_id = p.id AND s.status = 'selesai') AS terakhir,
-            p.kulit
-       FROM profil p
-      WHERE p.rumah_id = ? AND p.aktif = 1
-      ORDER BY p.jenis = 'ortu', p.urutan, p.nama",
-    [$rid]
-);
+$profil  = ringkasan_profil($rid);
+$perlu   = perlu_perhatian($rumah, $profil);
 
 $macet_bersama = ambil(
-    "SELECT sr.nama_latin, a.nomor, COUNT(DISTINCT s.profil_id) AS anak,
-            ROUND(AVG(sa.jumlah_bantuan),1) AS rata
+    "SELECT sr.nama_latin, a.nomor, COUNT(*) AS kali, COUNT(DISTINCT s.profil_id) AS orang
        FROM sesi_ayat sa
        JOIN sesi s   ON s.id = sa.sesi_id
        JOIN profil p ON p.id = s.profil_id
@@ -43,86 +30,143 @@ $macet_bersama = ambil(
        JOIN surah sr ON sr.id = a.surah_id
       WHERE p.rumah_id = ? AND sa.macet = 1 AND s.mulai >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)
       GROUP BY sr.nama_latin, a.nomor
-      ORDER BY anak DESC, rata DESC LIMIT 8",
+      ORDER BY kali DESC, orang DESC LIMIT 8",
     [$rid]
 );
 
-$menunggu  = (int)$rumah['admin'] === 1 ? motivasi_menunggu($rid) : 0;
-$m_ortu    = motivasi_hari('ortu', $rid);
+$menunggu  = $admin ? motivasi_menunggu($rid) : 0;
 $suara_ada = count(suara_rumah($rid));
+$m_ortu    = motivasi_hari('ortu', $rid);
+$jml_kel   = $admin ? (int)(ambil1('SELECT COUNT(*) AS n FROM rumah WHERE admin = 0')['n'] ?? 0) : 0;
+
+$hari_nama = ['Ahad', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+
+/** Ikon garis kecil untuk menu. */
+function ikon_menu(string $nama): string
+{
+    $jalur = [
+        'setelan' => '<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.4M12 18.8v2.4M4.2 7.5l2 1.2M17.8 15.3l2 1.2M4.2 16.5l2-1.2M17.8 8.7l2-1.2"/>',
+        'keluarga'=> '<circle cx="8.5" cy="8" r="3"/><circle cx="16.5" cy="9.5" r="2.4"/><path d="M3 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5M14.5 14.6c2.6-.5 5.2.9 6 4.4"/>',
+        'kutipan' => '<path d="M5 6h14v10H9l-4 3.5z"/><path d="M9 10h6M9 13h4"/>',
+        'suara'   => '<rect x="9" y="3.5" width="6" height="10" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5v3"/>',
+        'profil'  => '<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-3.8 3.6-6 7-6s6.2 2.2 7 6"/>',
+        'panduan' => '<path d="M5 4.5h9a3 3 0 0 1 3 3V20H8a3 3 0 0 1-3-3z"/><path d="M17 20h2V7"/><path d="M8.5 9h5M8.5 12.5h5"/>',
+    ];
+    return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" '
+         . 'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . ($jalur[$nama] ?? '') . '</svg>';
+}
 
 kepala('Orang tua', null, $rumah['nama']);
 ?>
-<div class="body">
-  <div class="btnrow">
-    <a class="btn pri sm" href="ortu_setelan.php">Setelan dan profil</a>
-    <?php if ((int)$rumah['admin'] === 1):
-      $jml_kel = (int)(ambil1('SELECT COUNT(*) AS n FROM rumah WHERE admin = 0')['n'] ?? 0); ?>
-    <a class="btn sm" href="ortu_keluarga.php">Pengguna dan keluarga (<?= $jml_kel ?>)</a>
+<div class="body dasbor">
+
+  <section class="perlu" aria-labelledby="judul-perlu">
+    <h2 id="judul-perlu">Perlu perhatian hari ini</h2>
+    <?php if (!$perlu): ?>
+      <p class="perlu-beres">Semua beres hari ini. Tidak ada ayat yang menunggu dan semua sudah murajaah.</p>
+    <?php else: ?>
+      <ul>
+        <?php foreach ($perlu as $x): ?>
+          <li class="perlu-<?= h($x['jenis']) ?>"><a href="<?= h($x['link']) ?>"><?= h($x['teks']) ?></a></li>
+        <?php endforeach; ?>
+      </ul>
     <?php endif; ?>
-    <a class="btn sm" href="ortu_motivasi.php">Kutipan<?= $menunggu > 0 ? ' (' . $menunggu . ')' : '' ?></a>
-    <a class="btn sm" href="ortu_suara.php">Suara adab<?= $suara_ada < 5 ? ' (' . $suara_ada . '/5)' : '' ?></a>
-    <a class="btn sm" href="index.php">Ganti profil</a>
-  </div>
+  </section>
 
-  <?php if ($menunggu > 0): ?>
-    <div class="kabar"><b><?= $menunggu ?> kutipan hadits menunggu diperiksa.</b>
-    Nomor dan lafalnya tidak ditulis dari ingatan, jadi belum satu pun yang sampai ke layar anak.
-    <a href="ortu_motivasi.php">Periksa sekarang</a>.</div>
-  <?php endif; ?>
-
-  <?php if ($suara_ada === 0): ?>
-    <div class="kabar">Suara adab belum direkam. Lima rekaman pendek, suara Anda sendiri, sekali
-    saja lalu dipakai seterusnya. <a href="ortu_suara.php">Rekam sekarang</a>.</div>
-  <?php endif; ?>
-
-  <?php motivasi_kartu($m_ortu); ?>
-
-  <div class="sechead"><h2>Murajaah keluarga</h2><span>7 hari terakhir</span></div>
-  <div class="btnrow" style="margin:0 0 8px"><a class="btn pri sm" href="ortu_setelan.php#tambah">+ Tambah anak</a></div>
-  <?php if (!$anak): ?>
+  <div class="sechead"><h2>Keluarga</h2><span>7 hari terakhir</span></div>
+  <?php if (!$profil): ?>
     <div class="row"><div class="t" style="font-weight:400;color:var(--muted)">Belum ada profil.
-      Ketuk Tambah anak di atas.</div></div>
-  <?php else: foreach ($anak as $a):
-      $r = (int)$a['kata7'] > 0 ? round((int)$a['bantuan7'] / (int)$a['kata7'] * 100) : null;
-      $diam = $a['terakhir'] === null || strtotime($a['terakhir']) < strtotime('-3 days'); ?>
-    <a class="kartu-aksi" href="ortu_anak.php?id=<?= (int)$a['id'] ?>">
-      <span class="kartu-aksi-ikon"><?= avatar_svg((string)$a['avatar'], (int)$a['kulit'], 38, (string)$a['warna']) ?></span>
-      <span style="flex:1">
-        <span class="t"><?= h($a['nama']) ?>
-          <?php if ($diam): ?><span class="pill w">belum setor</span>
-          <?php elseif ((int)$a['antre'] > 0): ?><span class="pill w"><?= (int)$a['antre'] ?> antre</span>
-          <?php elseif ($r !== null && $r <= 5): ?><span class="pill g">lancar</span><?php endif; ?>
-          <?php if ((int)$a['cepat7'] > 0): ?><span class="pill w"><?= (int)$a['cepat7'] ?> sesi terlalu cepat</span><?php endif; ?>
-        </span>
-        <span class="m"><?= (int)$a['sesi7'] ?> sesi
-          · rasio <?= $r === null ? '-' : $r . '%' ?>
-          · <?= $a['terakhir'] ? 'terakhir ' . h(date('d M', strtotime($a['terakhir']))) : 'belum pernah' ?></span>
-      </span>
-    </a>
-  <?php endforeach; endif; ?>
+      <a href="ortu_setelan.php#tambah">Tambah profil</a>.</div></div>
+  <?php endif; ?>
+  <div class="kartu-anak-daftar">
+  <?php foreach ($profil as $a):
+      $target = max(1, (int)$a['target_sesi']);
+      $persen = min(100, (int)round((int)$a['hari_ini'] / $target * 100));
+      $sejak  = hari_sejak($a['terakhir']); ?>
+    <a class="kartu-anak" href="ortu_anak.php?id=<?= (int)$a['id'] ?>" style="--w:<?= h($a['warna']) ?>">
+      <div class="ka-kepala">
+        <span class="ka-ava"><?= avatar_svg((string)$a['avatar'], (int)$a['kulit'], 40, (string)$a['warna']) ?></span>
+        <span class="ka-nama"><?= h($a['nama']) ?>
+          <small><?= $sejak === null ? 'belum pernah murajaah'
+                   : ($sejak === 0 ? 'murajaah hari ini' : ($sejak === 1 ? 'terakhir kemarin' : 'terakhir ' . $sejak . ' hari lalu')) ?></small></span>
+        <span class="cincin kecil" style="--p:<?= $persen ?>;--w:<?= h($a['warna']) ?>" title="Sesi hari ini">
+          <span><?= (int)$a['hari_ini'] ?><small>/<?= $target ?></small></span></span>
+      </div>
 
-  <div class="sechead"><h2>Ayat yang macet</h2><span>30 hari, sekeluarga</span></div>
+      <div class="ka-angka">
+        <span><b><?= (int)$a['rentetan'] ?></b> hari beruntun</span>
+        <span><b><?= (int)$a['sesi7'] ?></b> sesi</span>
+        <span><b><?= $a['rasio7'] === null ? '-' : $a['rasio7'] . '%' ?></b> bantuan</span>
+        <span><b><?= (int)$a['antre'] ?></b> ulang hari ini</span>
+      </div>
+
+      <div class="kotak30" role="img"
+           aria-label="Kegiatan 30 hari: <?= (int)$a['aktif30'] ?> hari ada murajaah">
+        <?php foreach ($a['kotak'] as $k):
+            $lv = $k['n'] === 0 ? 0 : ($k['n'] === 1 ? 1 : ($k['n'] <= 3 ? 2 : 3));
+            $hn = $hari_nama[(int)date('w', strtotime($k['tgl']))]; ?>
+          <i class="k<?= $lv ?><?= $k['simak'] ? ' s' : '' ?>"
+             title="<?= h($hn . ' ' . date('d M', strtotime($k['tgl']))) ?>: <?= $k['n'] ?> sesi<?= $k['simak'] ? ', disimak' : '' ?>"></i>
+        <?php endforeach; ?>
+      </div>
+      <div class="kotak30-ket"><span>30 hari lalu</span><span><?= (int)$a['aktif30'] ?> hari aktif</span><span>hari ini</span></div>
+
+      <?php if ($a['tingkat']): ?>
+      <div class="ka-tingkat">
+        <?php foreach (array_slice($a['tingkat'], 0, 3, true) as $juz => $t):
+            $pk = peringkat_tingkat($t); ?>
+          <span class="ka-juz">Juz <?= (int)$juz ?>
+            <span class="tangga-mini" aria-hidden="true"><?php for ($i = 0; $i < count(URUT_TINGKAT); $i++): ?><i class="<?= $i <= $pk ? 'isi' : '' ?>"></i><?php endfor; ?></span>
+            <?= h(nama_tingkat($t)) ?></span>
+        <?php endforeach; ?>
+      </div>
+      <?php endif; ?>
+    </a>
+  <?php endforeach; ?>
+  </div>
+  <div class="btnrow" style="margin:6px 0 0"><a class="btn sm" href="ortu_setelan.php#tambah">+ Tambah profil</a></div>
+
+  <div class="sechead"><h2>Ayat yang sering macet</h2><span>30 hari, sekeluarga</span></div>
   <?php if (!$macet_bersama): ?>
     <div class="row"><div class="t" style="font-weight:400;color:var(--muted)">Belum ada ayat yang tercatat macet.</div></div>
   <?php else: ?>
   <table class="tbl">
-    <tr><th>Ayat</th><th>Profil</th><th>Rata kata dibuka</th></tr>
+    <tr><th>Ayat</th><th>Macet</th><th>Orang</th></tr>
     <?php foreach ($macet_bersama as $m): ?>
       <tr><td><?= h($m['nama_latin']) ?> <?= (int)$m['nomor'] ?></td>
-          <td class="n"><?= (int)$m['anak'] ?></td>
-          <td class="n"><?= $m['rata'] ?></td></tr>
+          <td class="n"><?= (int)$m['kali'] ?> kali</td>
+          <td class="n"><?= (int)$m['orang'] ?></td></tr>
     <?php endforeach; ?>
   </table>
-  <p class="hint">Kalau satu ayat macet pada beberapa anak sekaligus, biasanya bukan anaknya,
+  <p class="hint">Kalau satu ayat macet pada beberapa orang sekaligus, biasanya bukan orangnya,
   tapi cara mengajarkannya yang perlu diubah.</p>
   <?php endif; ?>
 
-  <div class="kabar" style="margin-top:18px">
-    Rasio bantuan mengukur keraguan yang diakui anak sendiri, bukan kebenaran bacaan.
-    Yang membuktikan benar salahnya tetap simakan Anda. Sesi yang lajunya tidak wajar
-    ditandai dan tidak ikut menaikkan tingkat.
-  </div>
-  <p class="hint" style="text-align:center;margin-top:16px"><a href="panduan.php">Baca panduan TasmiMu</a></p>
+  <nav class="menu-ikon" aria-label="Menu orang tua">
+    <a href="ortu_setelan.php"><?= ikon_menu('setelan') ?><span>Setelan</span></a>
+    <?php if ($admin): ?>
+      <a href="ortu_keluarga.php"><?= ikon_menu('keluarga') ?><span>Pengguna</span><em><?= $jml_kel ?></em></a>
+    <?php endif; ?>
+    <a href="ortu_motivasi.php"><?= ikon_menu('kutipan') ?><span>Kutipan</span>
+      <?php if ($menunggu > 0): ?><em class="perlu-tanda" title="<?= $menunggu ?> menunggu diperiksa"><?= $menunggu ?></em><?php endif; ?></a>
+    <a href="ortu_suara.php"><?= ikon_menu('suara') ?><span>Suara adab</span>
+      <?php if ($suara_ada < 5): ?><em class="perlu-tanda" title="<?= $suara_ada ?> dari 5 sudah direkam"><?= $suara_ada ?>/5</em><?php endif; ?></a>
+    <a href="index.php"><?= ikon_menu('profil') ?><span>Ganti profil</span></a>
+    <a href="panduan.php"><?= ikon_menu('panduan') ?><span>Panduan</span></a>
+  </nav>
+
+  <?php if ($menunggu > 0 || $suara_ada === 0): ?>
+    <p class="hint">
+      <?php if ($menunggu > 0): ?><?= $menunggu ?> kutipan hadits menunggu diperiksa sebelum tampil ke anak. <?php endif; ?>
+      <?php if ($suara_ada === 0): ?>Suara adab belum direkam.<?php endif; ?>
+    </p>
+  <?php endif; ?>
+
+  <p class="hint">Rasio bantuan mengukur keraguan yang diakui sendiri, bukan kebenaran bacaan.
+  Yang membuktikan benar salahnya tetap simakan: pilih <b>Disimak</b> di layar murajaah.</p>
+
+  <?php if ($m_ortu): ?>
+    <div class="dasbor-kutipan"><?php motivasi_kartu($m_ortu); ?></div>
+  <?php endif; ?>
 </div>
 <?php kaki();

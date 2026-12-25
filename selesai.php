@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/inc/layout.php';
+require_once __DIR__ . '/inc/simak.php';
 require_once __DIR__ . '/inc/tingkat.php';
 require_once __DIR__ . '/inc/antrean.php';
 require_once __DIR__ . '/inc/adab.php';
@@ -30,6 +31,8 @@ $rinci = ambil(
     [$id]
 );
 $lancar = count(array_filter($rinci, fn($r) => $r['aku_rasa'] === 'lancar'));
+$simak  = ringkas_simak($s);
+$n_salah = $simak ? count($simak['salah']) : 0;
 $macet  = count(array_filter($rinci, fn($r) => (int)$r['macet'] === 1));
 
 // Rasio pekan sebelumnya, untuk dibandingkan.
@@ -57,7 +60,8 @@ function beri(int $pid, string $kode, string $judul, array &$baru): void
     $baru[] = $judul;
 }
 if ((int)$s['laju_wajar'] === 1) {
-    if ($rasio === 0 && (int)$s['jumlah_kata'] >= 10) {
+    // Sesi disimak tampil penuh, jadi tidak dihitung "tanpa bantuan".
+    if (!$simak && $rasio === 0 && (int)$s['jumlah_kata'] >= 10) {
         beri($pid, 'tanpa-bantuan', 'Satu sesi tanpa bantuan', $baru);
     }
     foreach ([3 => 'Tiga hari berturut-turut', 7 => 'Sepekan tanpa putus',
@@ -66,12 +70,14 @@ if ((int)$s['laju_wajar'] === 1) {
             beri($pid, 'rentetan-' . $n, $judul, $baru);
         }
     }
-    if (peringkat_tingkat((int)($s['tingkat_terendah'] ?? $s['tingkat'])) >= count(URUT_TINGKAT) - 1) {
+    if (!$simak && peringkat_tingkat((int)($s['tingkat_terendah'] ?? $s['tingkat'])) >= count(URUT_TINGKAT) - 1) {
         beri($pid, 'tingkat-5', 'Sampai tingkat kabur', $baru);
     }
 }
 
-$bintang = $rasio === 0 ? 3 : ($rasio <= 10 ? 2 : 1);
+$bintang = $simak
+    ? ($n_salah === 0 ? 3 : ($n_salah <= 2 ? 2 : 1))
+    : ($rasio === 0 ? 3 : ($rasio <= 10 ? 2 : 1));
 if ((int)$s['laju_wajar'] !== 1) {
     $bintang = 0;
 }
@@ -98,14 +104,19 @@ kepala('Selesai', $p, null, true);
 <?php endif; ?>
 
 <div class="stats">
+  <?php if ($simak): ?>
+  <div class="stat"><span class="lbl">Kesalahan</span><div class="val"><?= $n_salah ?></div>
+    <div class="sub">disimak <?= h($simak['penyimak']) ?></div></div>
+  <?php else: ?>
   <div class="stat"><span class="lbl">Rasio bantuan</span><div class="val"><?= $rasio ?><small>%</small></div>
     <div class="sub"><?= $rasio_lalu === null ? 'belum ada pembanding'
         : ($rasio < $rasio_lalu ? 'turun dari ' . $rasio_lalu . '% pekan lalu'
         : ($rasio > $rasio_lalu ? 'naik dari ' . $rasio_lalu . '%' : 'sama dengan pekan lalu')) ?></div></div>
+  <?php endif; ?>
   <div class="stat"><span class="lbl">Lama</span><div class="val"><?= $menit ?><small> mnt</small></div>
     <div class="sub"><?= (int)$s['jumlah_kata'] ?> kata</div></div>
-  <div class="stat"><span class="lbl">Kata dibuka</span><div class="val"><?= (int)$s['jumlah_bantuan'] ?></div>
-    <div class="sub"><?= $lancar ?> ayat terasa lancar</div></div>
+  <div class="stat"><span class="lbl">Ayat lancar</span><div class="val"><?= $lancar ?><small>/<?= count($rinci) ?></small></div>
+    <div class="sub"><?= $simak ? 'menurut penyimak' : (int)$s['jumlah_bantuan'] . ' kata dibuka' ?></div></div>
   <div class="stat"><span class="lbl">Rentetan</span><div class="val"><?= $rentetan ?><small> hari</small></div>
     <div class="sub"><?= $hari_ini ?> sesi hari ini</div></div>
 </div>
@@ -122,8 +133,19 @@ kepala('Selesai', $p, null, true);
     <div class="sechead"><h2>Dijadwalkan ulang</h2><span><?= $macet ?> ayat</span></div>
     <?php foreach ($rinci as $r): if ((int)$r['macet'] !== 1) continue; ?>
       <div class="row"><div class="t">Ayat <?= (int)$r['nomor'] ?>
-        <span class="pill w"><?= (int)$r['jumlah_bantuan'] ?> kata dibuka</span></div>
+        <?php if ($simak): ?><span class="pill w">ada kesalahan</span>
+        <?php elseif ($r['aku_rasa'] === 'ulangi'): ?><span class="pill w">ditandai ulangi</span>
+        <?php else: ?><span class="pill w"><?= (int)$r['jumlah_bantuan'] ?> kata dibuka</span><?php endif; ?></div>
         <div class="m">Muncul lagi besok</div></div>
+    <?php endforeach; ?>
+  <?php endif; ?>
+
+  <?php if ($simak && $simak['salah']): ?>
+    <div class="sechead"><h2>Catatan penyimak</h2><span><?= h($simak['penyimak']) ?></span></div>
+    <?php foreach ($simak['salah'] as $x): ?>
+      <div class="row"><div class="t">Ayat <?= (int)$x['nomor'] ?>
+        <span class="ar" dir="rtl" lang="ar" style="font-size:20px;line-height:1.6"><?= h($x['teks']) ?></span></div>
+        <div class="m"><?= h($x['jenis']) ?></div></div>
     <?php endforeach; ?>
   <?php endif; ?>
 

@@ -4,21 +4,22 @@
   var dibuka = {};        // kata_id -> 1, sekali hitung saja
   var bantuan = 0;
   var mulaiSesi = Date.now();
-  // Ikon tombol jawaban: garis sederhana, satu gaya, bukan emoji.
-  var SVG_A = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">';
-  var IKON_RASA = {
-    lancar: SVG_A + '<path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
-    ragu:   SVG_A + '<path d="M12 5v9"/><circle cx="12" cy="18.6" r="1.4" fill="currentColor" stroke="none"/></svg>',
-    ulangi: SVG_A + '<path d="M4.5 11a7.5 7.5 0 0 1 13-4.3L19.5 9"/><path d="M19.5 4v5h-5"/><path d="M19.5 13a7.5 7.5 0 0 1-13 4.3L4.5 15"/><path d="M4.5 20v-5h5"/></svg>'
-  };
-  var jawab = {};         // ayat_id -> {detik, rasa}
-  var jamAyat = Date.now();
-  var urut = 0;
   var terkirim = false;
+
+  // Dua mode.
+  //  sendiri: semua ayat dianggap lancar. Anak mengetuk NOMOR ayat yang
+  //           tersendat: sekali ragu, dua kali ulangi, tiga kali kembali.
+  //  simak:   penyimak memegang HP. Teks tampil penuh, penyimak mengetuk
+  //           KATA yang salah. Tekan lama untuk memilih jenis kesalahan.
+  var mode = 'sendiri';
+  var tanda = {};         // ayat_id -> 'ragu' | 'ulangi'   (mode sendiri)
+  var salah = {};         // kata_id -> jenis               (mode simak)
+  var penyimak = null;    // profil id penyimak
+  var JENIS = { lupa: 'lupa', tertukar: 'tertukar', makhraj: 'makhraj', tajwid: 'tajwid', waqaf: 'waqaf' };
 
   // Dipanggil gerbang adab setelah ta'awudz dan basmalah selesai. Tanpa ini
   // waktu baca ikut terhitung selama anak masih mendengarkan pembuka.
-  window.tmMulaiJam = function () { mulaiSesi = Date.now(); jamAyat = Date.now(); };
+  window.tmMulaiJam = function () { mulaiSesi = Date.now(); };
 
   // Getaran halus. Tidak ada bunyi di layar ini: bunyi permainan di atas
   // mushaf tidak pantas dan mengganggu hafalan. Bunyi ditaruh di layar
@@ -29,21 +30,24 @@
 
   function gambar() {
     mushaf.innerHTML = '';
-    S.ayat.forEach(function (a, idx) {
+    mushaf.classList.toggle('simak', mode === 'simak');
+    S.ayat.forEach(function (a) {
       var blok = document.createElement('div');
       blok.className = 'ayah';
-      // Ayat yang sudah dijawab tetap ditandai setelah tampilan digambar ulang
-      // karena pindah tingkat.
-      var lalu = jawab[a.id];
+      blok.dataset.ayat = a.id;
 
       var baris = document.createElement('div');
       baris.className = 'ar';
 
-      var no = document.createElement('span');
+      // Nomor ayat. Di mode sendiri, inilah yang diketuk untuk menandai.
+      var no = document.createElement('button');
+      no.type = 'button';
       no.className = 'no';
+      no.dataset.ayat = a.id;
       no.textContent = a.nomor;
-      no.title = a.potongan ? ('ayat ' + a.nomor + ', potongan ' + a.potongan + ' dari ' + a.dari)
-                            : ('ayat ' + a.nomor);
+      no.title = (a.potongan ? ('ayat ' + a.nomor + ', potongan ' + a.potongan + ' dari ' + a.dari)
+                              : ('ayat ' + a.nomor));
+      no.addEventListener('click', function () { if (mode === 'sendiri') ketukNomor(a.id); });
       baris.appendChild(no);
 
       if (a.potongan) {
@@ -63,11 +67,15 @@
         }
         s.className = 'w';
         s.textContent = k.t + ' ';
+        s.dataset.kata = k.id;
         if (k.b) s.classList.add('blur');
         if (k.x) s.classList.add('tutup');
         if (dibuka[k.id]) s.classList.add('used');
-        if (k.b || k.x) {
-          s.addEventListener('click', function () { buka(s, k, a.id); });
+        if (salah[k.id]) { s.classList.add('salah'); s.dataset.jenis = salah[k.id]; }
+        if (mode === 'simak') {
+          pasangSimak(s, k);
+        } else if (k.b || k.x) {
+          s.addEventListener('click', function () { buka(s, k); });
         }
         baris.appendChild(s);
       });
@@ -81,75 +89,150 @@
         arti.textContent = a.arti;
         blok.appendChild(arti);
       }
-
-      // Tiga tombol jawaban. Ini yang membuat catatannya jujur: tanpa ini
-      // aplikasi cuma tahu apa yang diketuk, bukan apakah anaknya membaca.
-      var rasa = document.createElement('div');
-      rasa.className = 'rasa';
-      [['lancar', 'Lancar', IKON_RASA.lancar], ['ragu', 'Ragu', IKON_RASA.ragu], ['ulangi', 'Ulangi', IKON_RASA.ulangi]]
-        .forEach(function (x) {
-          var b = document.createElement('button');
-          b.type = 'button';
-          b.className = 'rasa-b rasa-' + x[0];
-          b.innerHTML = '<span aria-hidden="true">' + x[2] + '</span>' + x[1];
-          if (lalu && lalu.rasa === x[0]) b.classList.add('pilih');
-          b.addEventListener('click', function () { pilihRasa(blok, a.id, x[0], idx); });
-          rasa.appendChild(b);
-        });
-      blok.appendChild(rasa);
-
-      if (lalu) blok.classList.add('dijawab');
       mushaf.appendChild(blok);
     });
-    sorot();
+    pasangTanda();
   }
 
-  function sorot() {
-    [].forEach.call(mushaf.children, function (el, i) {
-      el.classList.toggle('kini', i === urut);
-      el.classList.toggle('sudah', i < urut);
-    });
-  }
-
-  function pilihRasa(blok, ayatId, rasa, idx) {
-    var detik = Math.max(1, Math.round((Date.now() - jamAyat) / 1000));
-    jamAyat = Date.now();
-    jawab[ayatId] = { detik: detik, rasa: rasa };
-
-    blok.classList.add('dijawab');
-    [].forEach.call(blok.querySelectorAll('.rasa-b'), function (b) {
-      b.classList.toggle('pilih', b.classList.contains('rasa-' + rasa));
-    });
-
-    if (rasa === 'lancar') { getar(18); percik(blok); }
-    else if (rasa === 'ragu') { getar(30); }
-    else { getar([25, 60, 25]); }
-
-    if (idx >= urut) { urut = idx + 1; }
-    sorot();
-
-    var berikut = mushaf.children[urut];
-    (berikut || document.getElementById('selesai'))
-      .scrollIntoView({ behavior: 'smooth', block: 'center' });
+  // ---- mode sendiri: tandai yang tersendat saja ---------------------------
+  function ketukNomor(ayatId) {
+    var kini = tanda[ayatId];
+    var baru = !kini ? 'ragu' : (kini === 'ragu' ? 'ulangi' : null);
+    if (baru) tanda[ayatId] = baru; else delete tanda[ayatId];
+    getar(baru === 'ulangi' ? [25, 60, 25] : (baru ? 30 : 12));
+    pasangTanda();
     hitungSisa();
   }
 
-  function percik(blok) {
-    var p = document.createElement('span');
-    p.className = 'percik';
-    p.textContent = '\u2728';
-    blok.appendChild(p);
-    setTimeout(function () { p.remove(); }, 900);
+  function pasangTanda() {
+    [].forEach.call(mushaf.querySelectorAll('.no'), function (no) {
+      var t = mode === 'sendiri' ? tanda[no.dataset.ayat] : null;
+      no.classList.toggle('t-ragu', t === 'ragu');
+      no.classList.toggle('t-ulangi', t === 'ulangi');
+      no.setAttribute('aria-label', 'Ayat ' + no.textContent + ': ' + (t || 'lancar')
+        + (mode === 'sendiri' ? '. Ketuk untuk mengganti tanda.' : ''));
+    });
+  }
+
+  // ---- mode simak: ketuk kata yang salah ------------------------------------
+  var tekanLama = null;
+  function pasangSimak(s, k) {
+    var lama = false;
+    s.addEventListener('pointerdown', function () {
+      lama = false;
+      clearTimeout(tekanLama);
+      tekanLama = setTimeout(function () { lama = true; bukaJenis(s, k); }, 500);
+    });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) {
+      s.addEventListener(ev, function () { clearTimeout(tekanLama); });
+    });
+    s.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    s.addEventListener('click', function () {
+      if (lama) return;
+      if (salah[k.id]) delete salah[k.id]; else salah[k.id] = 'lupa';
+      tulisSalah(s, k.id);
+      getar(salah[k.id] ? 30 : 12);
+      hitungSisa();
+    });
+  }
+
+  function tulisSalah(s, kid) {
+    s.classList.toggle('salah', !!salah[kid]);
+    if (salah[kid]) s.dataset.jenis = salah[kid]; else delete s.dataset.jenis;
+  }
+
+  var lembar = document.getElementById('lembar-jenis');
+  var kataPilih = null;
+  function bukaJenis(s, k) {
+    if (!lembar) return;
+    kataPilih = { s: s, k: k };
+    getar(20);
+    lembar.hidden = false;
+    var b = lembar.querySelector('[data-jenis="' + (salah[k.id] || 'lupa') + '"]');
+    if (b) b.focus();
+  }
+  if (lembar) {
+    lembar.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-jenis]');
+      if (!b || !kataPilih) { if (e.target === lembar) lembar.hidden = true; return; }
+      var j = b.getAttribute('data-jenis');
+      if (j === 'hapus') delete salah[kataPilih.k.id];
+      else if (JENIS[j]) salah[kataPilih.k.id] = j;
+      tulisSalah(kataPilih.s, kataPilih.k.id);
+      lembar.hidden = true;
+      kataPilih = null;
+      hitungSisa();
+    });
+  }
+
+  // ---- pilihan mode dan penyimak --------------------------------------------
+  var barMode = document.getElementById('pilih-mode');
+  var kotakPenyimak = document.getElementById('penyimak');
+  function pasangMode(m) {
+    mode = m;
+    [].forEach.call(barMode.querySelectorAll('[data-mode]'), function (b) {
+      b.setAttribute('aria-pressed', b.getAttribute('data-mode') === m ? 'true' : 'false');
+    });
+    kotakPenyimak.hidden = m !== 'simak';
+    document.getElementById('levels').classList.toggle('mati', m === 'simak');
+    document.getElementById('petunjuk-sendiri').hidden = m !== 'sendiri';
+    document.getElementById('petunjuk-simak').hidden = m !== 'simak';
+    gambar();
+    hitungSisa();
+  }
+
+  if (barMode) {
+    barMode.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-mode]');
+      if (!b || terkirim) return;
+      var m = b.getAttribute('data-mode');
+      if (m === mode) return;
+      if (m === 'sendiri' && Object.keys(salah).length) {
+        kabarTingkat('Masih ada kesalahan yang ditandai penyimak. Hapus dulu, atau selesaikan simakannya.');
+        return;
+      }
+      if (m === 'simak') {
+        // Penyimak perlu melihat teks lengkap: ganti ke tingkat baca.
+        gantiTingkat(0, function (ok) {
+          if (!ok) return;
+          pasangMode('simak');
+          kabarTingkat('Mode disimak. Teks tampil penuh untuk penyimak. Ketuk kata yang salah.');
+        });
+      } else {
+        pasangMode('sendiri');
+        kabarTingkat('Mode sendiri. Sesi ini sempat tampil penuh, jadi tidak ikut menaikkan tingkat.');
+      }
+    });
+  }
+
+  if (kotakPenyimak) {
+    kotakPenyimak.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-penyimak]');
+      if (!b) return;
+      penyimak = parseInt(b.getAttribute('data-penyimak'), 10);
+      [].forEach.call(kotakPenyimak.querySelectorAll('[data-penyimak]'), function (x) {
+        x.setAttribute('aria-pressed', x === b ? 'true' : 'false');
+      });
+      hitungSisa();
+    });
   }
 
   function hitungSisa() {
-    var sisa = S.ayat.length - Object.keys(jawab).length;
     var b = document.getElementById('selesai');
-    b.textContent = sisa > 0 ? ('Selesai sesi, ' + sisa + ' ayat belum dijawab') : 'Selesai sesi';
-    b.classList.toggle('siap', sisa === 0);
+    if (mode === 'simak') {
+      var n = Object.keys(salah).length;
+      b.textContent = !penyimak ? 'Pilih dulu siapa yang menyimak'
+        : ('Selesai simakan, ' + (n ? n + ' kesalahan' : 'tanpa kesalahan'));
+      b.classList.toggle('siap', !!penyimak);
+    } else {
+      var t = Object.keys(tanda).length;
+      b.textContent = 'Selesai sesi' + (t ? ', ' + t + ' ayat ditandai' : '');
+      b.classList.add('siap');
+    }
   }
 
-  function buka(s, k, ayatId) {
+  // ---- membuka kata tertutup (mode sendiri) ----------------------------------
+  function buka(s, k) {
     if (s.classList.contains('open')) return;
     var semula = k.t;
     s.classList.add('open', 'used');
@@ -180,16 +263,12 @@
     document.getElementById('ratio').textContent = r + '%';
   }
 
-  // Pindah tingkat di tengah sesi. Sesi, jawaban, bantuan, dan jam baca
-  // tetap; hanya ayat yang belum dijawab yang berganti tampilan.
+  // ---- pindah tingkat di tengah sesi ----------------------------------------
+  // Sesi, tanda, bantuan, dan jam baca tetap; teks ayat berganti tampilan.
   var pindahJalan = false;
-  document.getElementById('levels').addEventListener('click', function (e) {
-    var b = e.target.closest('.lv');
-    if (!b || pindahJalan || terkirim) return;
-    var ke = parseInt(b.getAttribute('data-lv'), 10);
-    if (ke === S.tingkat) return;
+  function gantiTingkat(ke, lalu) {
+    if (pindahJalan) return;
     pindahJalan = true;
-
     var d = new FormData();
     d.append('csrf', S.csrf);
     d.append('sesi', S.sesi);
@@ -202,26 +281,32 @@
         pindahJalan = false;
         if (!j || !j.ok || !j.ayat || j.ayat.length !== S.ayat.length) {
           kabarTingkat('Tingkat tidak bisa diganti. Coba lagi.');
+          if (lalu) lalu(false);
           return;
         }
-        j.ayat.forEach(function (baru, i) {
-          if (!jawab[S.ayat[i].id]) S.ayat[i] = baru;
-        });
+        S.ayat = j.ayat;
         S.tingkat = ke;
         [].forEach.call(document.querySelectorAll('.lv'), function (x) {
-          x.setAttribute('aria-pressed', x === b ? 'true' : 'false');
+          x.setAttribute('aria-pressed', parseInt(x.getAttribute('data-lv'), 10) === ke ? 'true' : 'false');
         });
         gambar();
-        var sudah = Object.keys(jawab).length;
-        kabarTingkat('Pindah ke ' + j.nama + '.'
-          + (sudah ? ' Ayat yang sudah dijawab tidak berubah.' : ''));
-        var kini = mushaf.children[urut];
-        if (kini) kini.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        if (lalu) lalu(true, j);
       })
       .catch(function () {
         pindahJalan = false;
         kabarTingkat('Tidak tersambung. Tingkat belum diganti.');
+        if (lalu) lalu(false);
       });
+  }
+
+  document.getElementById('levels').addEventListener('click', function (e) {
+    var b = e.target.closest('.lv');
+    if (!b || terkirim || mode === 'simak') return;
+    var ke = parseInt(b.getAttribute('data-lv'), 10);
+    if (ke === S.tingkat) return;
+    gantiTingkat(ke, function (ok, j) {
+      if (ok) kabarTingkat('Pindah ke ' + j.nama + '.');
+    });
   });
 
   function kabarTingkat(teks) {
@@ -230,25 +315,62 @@
     el.textContent = teks;
     el.hidden = false;
     clearTimeout(kabarTingkat.jam);
-    kabarTingkat.jam = setTimeout(function () { el.hidden = true; }, 4000);
+    kabarTingkat.jam = setTimeout(function () { el.hidden = true; }, 4500);
   }
 
+  // ---- selesai ---------------------------------------------------------------
   document.getElementById('selesai').addEventListener('click', function () {
     if (terkirim) return;
+    if (mode === 'simak' && !penyimak) {
+      kabarTingkat('Pilih dulu siapa yang menyimak.');
+      kotakPenyimak.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
     terkirim = true;
-    this.setAttribute('disabled', 'disabled');
-    this.textContent = 'Menyimpan...';
+    var tombol = this;
+    tombol.setAttribute('disabled', 'disabled');
+    tombol.textContent = 'Menyimpan...';
+
+    // Waktu per ayat tidak diukur lagi (tidak ada ketukan per ayat), jadi
+    // dikirim 0 dan dicatat "tidak terukur", bukan dikarang.
+    var perAyat = {};
+    S.ayat.forEach(function (a) {
+      perAyat[a.id] = { detik: 0, rasa: tanda[a.id] || 'lancar' };
+    });
+    var kesalahan = Object.keys(salah).map(function (kid) {
+      return { kata: parseInt(kid, 10), jenis: salah[kid] };
+    });
 
     var d = new FormData();
     d.append('csrf', S.csrf);
     d.append('sesi', S.sesi);
     d.append('tingkat', S.tingkat);
     d.append('detik', Math.round((Date.now() - mulaiSesi) / 1000));
-    d.append('per_ayat', JSON.stringify(jawab));
+    d.append('mode', mode);
+    d.append('per_ayat', JSON.stringify(mode === 'sendiri' ? perAyat : {}));
+    if (mode === 'simak') {
+      d.append('penyimak', penyimak);
+      d.append('kesalahan', JSON.stringify(kesalahan));
+    }
 
     fetch('api/sesi.php', { method: 'POST', body: d })
-      .then(function () { window.location.href = 'selesai.php?sesi=' + S.sesi; })
-      .catch(function () { window.location.href = 'selesai.php?sesi=' + S.sesi; });
+      .then(function (r) { return r.json().then(function (j) { return { r: r, j: j }; }); })
+      .then(function (x) {
+        if (!x.r.ok || !x.j || !x.j.ok) {
+          terkirim = false;
+          tombol.removeAttribute('disabled');
+          hitungSisa();
+          kabarTingkat((x.j && x.j.pesan) || 'Sesi belum tersimpan. Coba lagi.');
+          return;
+        }
+        window.location.href = 'selesai.php?sesi=' + S.sesi;
+      })
+      .catch(function () {
+        terkirim = false;
+        tombol.removeAttribute('disabled');
+        hitungSisa();
+        kabarTingkat('Tidak tersambung. Sesi belum tersimpan, coba lagi.');
+      });
   });
 
   // ---- bukti suara, hanya kalau orang tua menyalakan ----------------------
@@ -327,6 +449,22 @@
       var nyala = document.body.classList.contains('tanpa-arti');
       pasangArti(nyala);
       try { localStorage.setItem(kunciArti, nyala ? '1' : '0'); } catch (e) {}
+    });
+  }
+
+  // Pilihan font. Disimpan per profil dan sebagai pilihan terakhir perangkat
+  // ini; kepala halaman memasangnya sebelum tergambar.
+  var pilihFont = document.getElementById('pilih-font');
+  if (pilihFont) {
+    pilihFont.value = document.documentElement.dataset.font || 'naskh';
+    pilihFont.addEventListener('change', function () {
+      var f = pilihFont.value;
+      if (f === 'naskh') delete document.documentElement.dataset.font;
+      else document.documentElement.dataset.font = f;
+      try {
+        localStorage.setItem('tasmimu-font-' + S.profil, f);
+        localStorage.setItem('tasmimu-font', f);
+      } catch (e) {}
     });
   }
 

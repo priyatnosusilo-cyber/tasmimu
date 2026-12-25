@@ -31,6 +31,18 @@ function tautan_ikon(): void
 <?php
 }
 
+/**
+ * Pilihan font Arab dipasang sebelum halaman tergambar, supaya tidak berkedip.
+ * Disimpan di peramban: per profil kalau profilnya diketahui, dan pilihan
+ * terakhir di perangkat ini sebagai cadangan.
+ */
+function pasang_font(?int $profil_id): void
+{
+    $k = $profil_id ? "'tasmimu-font-" . $profil_id . "'" : 'null';
+    echo "<script>try{var f=(" . $k . "&&localStorage.getItem(" . $k . "))||localStorage.getItem('tasmimu-font');"
+       . "if(f==='amiri'||f==='scheherazade')document.documentElement.dataset.font=f;}catch(e){}</script>\n";
+}
+
 function kepala(string $judul, ?array $profil = null, ?string $meta = null, bool $polos = false): void
 {
     // Sesi dibuka di sini, sebelum satu bita pun keluar. Kalau baru dibuka
@@ -52,6 +64,7 @@ function kepala(string $judul, ?array $profil = null, ?string $meta = null, bool
 <title><?= h($judul) ?> — TasmiMu</title>
 <?php tautan_ikon(); ?>
 <link rel="stylesheet" href="<?= aset('assets/app.css') ?>">
+<?php pasang_font($profil ? (int)$profil['id'] : null); ?>
 </head>
 <body>
 <div class="app">

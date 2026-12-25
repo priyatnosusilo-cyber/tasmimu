@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/inc/layout.php';
+require_once __DIR__ . '/inc/simak.php';
 require_once __DIR__ . '/inc/tingkat.php';
 
 $id    = (int)($_GET['id'] ?? 0);
@@ -51,11 +52,12 @@ kepala('Rincian sesi', $profil, $s['anak_nama']);
     <div class="sub"><?= (int)$s['jumlah_bantuan'] ?> dari <?= (int)$s['jumlah_kata'] ?> kata</div></div>
   <div class="stat"><span class="lbl">Lama sesi</span><div class="val"><?= $menit ?><small> mnt</small></div>
     <div class="sub"><?= h($s['asal']) ?><?= (int)$s['laju_wajar'] === 0 ? ' · terlalu cepat' : '' ?></div></div>
-  <div class="stat"><span class="lbl">Tingkat</span><div class="val"><?= (int)$s['tingkat'] ?></div>
-    <div class="sub"><?= h(nama_tingkat((int)$s['tingkat'])) ?></div></div>
-  <div class="stat"><span class="lbl">Kata anak</span>
-    <div class="val"><?= $rasa['lancar'] ?><small>/<?= count($rinci) ?></small></div>
-    <div class="sub">ayat terasa lancar</div></div>
+  <div class="stat"><span class="lbl">Tingkat</span><div class="val"><?= h(nama_tingkat((int)$s['tingkat'])) ?></div>
+    <div class="sub"><?= peringkat_tingkat((int)$s['tingkat']) + 1 ?> dari <?= count(URUT_TINGKAT) ?></div></div>
+  <?php $sm = ringkas_simak($s); ?>
+  <div class="stat"><span class="lbl"><?= $sm ? 'Disimak' : 'Ayat lancar' ?></span>
+    <div class="val"><?= $sm ? count($sm['salah']) . '<small> salah</small>' : $rasa['lancar'] . '<small>/' . count($rinci) . '</small>' ?></div>
+    <div class="sub"><?= $sm ? 'oleh ' . h($sm['penyimak']) : 'menurut anak sendiri' ?></div></div>
 </div>
 
 <div class="body">

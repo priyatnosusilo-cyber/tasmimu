@@ -52,6 +52,13 @@ $adab    = adab_untuk_halaman($rumah);
 $gerbang = adab_nyala($rumah);
 $m_mulai = $gerbang ? motivasi_hari('mulai', (int)$rumah['id']) : null;
 
+// Calon penyimak: profil lain di rumah ini, orang tua lebih dulu.
+$calon_penyimak = ambil(
+    "SELECT id, nama, jenis FROM profil WHERE rumah_id = ? AND id <> ? AND aktif = 1
+      ORDER BY jenis = 'ortu' DESC, nama",
+    [(int)$rumah['id'], (int)$p['id']]
+);
+
 kepala($surah['nama_latin'], $p, 'ayat ' . $awal . ' sampai ' . $akhir . $label_asal[$asal]);
 ?>
 <?php if ($gerbang): ?>
@@ -79,6 +86,16 @@ kepala($surah['nama_latin'], $p, 'ayat ' . $awal . ' sampai ' . $akhir . $label_
     dihapus otomatis setelah <?= max(1, (int)(cfg()['bukti_hari'] ?? 30)) ?> hari.</div>
   <?php endif; ?>
 
+  <div class="mode-bar" id="pilih-mode" role="group" aria-label="Cara murajaah">
+    <button type="button" data-mode="sendiri" aria-pressed="true">Sendiri</button>
+    <button type="button" data-mode="simak" aria-pressed="false"<?= $calon_penyimak ? '' : ' disabled title="Belum ada profil lain di rumah ini untuk menyimak"' ?>>Disimak</button>
+  </div>
+  <div class="penyimak" id="penyimak" hidden>
+    <span>Yang menyimak:</span>
+    <?php foreach ($calon_penyimak as $c): ?>
+      <button type="button" data-penyimak="<?= (int)$c['id'] ?>" aria-pressed="false"><?= h($c['nama']) ?></button>
+    <?php endforeach; ?>
+  </div>
   <div class="levels-tempel">
     <div class="levels" id="levels" role="group" aria-label="Tingkat bantuan, dari mudah ke sulit">
       <?php foreach (URUT_TINGKAT as $n): $t = TINGKAT[$n]; ?>
@@ -107,6 +124,15 @@ kepala($surah['nama_latin'], $p, 'ayat ' . $awal . ' sampai ' . $akhir . $label_
       Terjemahan membantu memahami makna, tetapi bukan pengganti lafal Al-Qur'an.</p>
     </div>
   <?php endif; ?>
+  <div class="tampilan">
+    <label><span class="aa" aria-hidden="true">Aa</span> Huruf
+      <select id="pilih-font" aria-label="Jenis huruf Arab">
+        <option value="naskh">Naskh (bawaan)</option>
+        <option value="amiri">Amiri Quran</option>
+        <option value="scheherazade">Scheherazade</option>
+      </select>
+    </label>
+  </div>
 
   <div class="meter">
     <span>Bantuan <b id="cnt">0</b> dari <b><?= $total_kata ?></b> kata</span>
@@ -118,9 +144,33 @@ kepala($surah['nama_latin'], $p, 'ayat ' . $awal . ' sampai ' . $akhir . $label_
     <a class="btn sm" href="anak.php">Batal</a>
   </div>
   <p class="hint" id="catatan-laju" hidden></p>
-  <p class="hint">Ketuk kata yang tertutup untuk membukanya tiga detik. Tiap kata dihitung satu kali
-  sebagai bantuan walau dibuka berulang. Di tingkat acak, awal ayat, dan kabur, teks kata yang
-  tertutup tidak ada di halaman ini, jadi tidak bisa diintip lewat perkakas peramban.</p>
+  <div class="hint" id="petunjuk-sendiri">
+    <p>Semua ayat dianggap lancar. Kalau tersendat, ketuk <b>nomor ayatnya</b>: sekali untuk
+    <b>ragu</b>, dua kali untuk <b>ulangi</b>, tiga kali untuk kembali lancar. Ayat yang diulangi
+    masuk antrean ulang.</p>
+    <p>Ketuk kata yang tertutup untuk membukanya tiga detik. Tiap kata dihitung satu kali
+    sebagai bantuan walau dibuka berulang, dan tiga kata dibuka di satu ayat berarti ayat itu
+    masuk antrean ulang.</p>
+  </div>
+  <div class="hint" id="petunjuk-simak" hidden>
+    <p>Penyimak memegang HP, anak membaca dari hafalan tanpa melihat layar. Ketuk <b>kata yang
+    salah atau terlewat</b>: kata itu menyala merah. Ketuk lagi untuk membatalkan. Tekan lama
+    untuk memilih jenis kesalahan.</p>
+    <p>Ayat yang ada kesalahannya masuk antrean ulang. Sesi disimak tidak mengubah tingkat
+    bantuan, dan tercatat di simakan dengan nama penyimaknya.</p>
+  </div>
+</div>
+
+<div class="lembar-jenis" id="lembar-jenis" hidden role="dialog" aria-label="Jenis kesalahan">
+  <div class="lembar-isi">
+    <p>Jenis kesalahan</p>
+    <button type="button" data-jenis="lupa">Lupa atau terlewat</button>
+    <button type="button" data-jenis="tertukar">Tertukar</button>
+    <button type="button" data-jenis="makhraj">Makhraj</button>
+    <button type="button" data-jenis="tajwid">Tajwid</button>
+    <button type="button" data-jenis="waqaf">Waqaf</button>
+    <button type="button" data-jenis="hapus" class="hapus">Bukan kesalahan</button>
+  </div>
 </div>
 
 <script>

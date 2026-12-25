@@ -1,3 +1,10 @@
+/* Font Arab disimpan di server sendiri (assets/font, lisensi OFL), supaya
+   tampilan sama di semua HP. Peramban hanya mengunduh font yang dipakai. */
+@font-face{font-family:"TM Naskh";src:url(font/noto-naskh-arabic-400.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"TM Naskh";src:url(font/noto-naskh-arabic-700.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"TM Amiri Quran";src:url(font/amiri-quran.woff2) format("woff2");font-weight:400 700;font-display:swap}
+@font-face{font-family:"TM Scheherazade";src:url(font/scheherazade-new-400.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"TM Scheherazade";src:url(font/scheherazade-new-700.woff2) format("woff2");font-weight:700;font-display:swap}
 :root{
   --teal:#0E7180;
   --teal-dark:#0A4A53;
@@ -10,7 +17,7 @@
   --good:#1C6B45;
   --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
   --mono:ui-monospace,SFMono-Regular,Consolas,"Courier New",monospace;
-  --ar:"Noto Naskh Arabic","Amiri","Scheherazade New","Traditional Arabic","Segoe UI",serif;
+  --ar:"TM Naskh","Noto Naskh Arabic","Amiri","Scheherazade New","Traditional Arabic","Segoe UI",serif;
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);font-family:var(--sans);color:var(--ink);-webkit-text-size-adjust:100%}
@@ -456,3 +463,116 @@ body{margin:0;background:var(--bg);font-family:var(--sans);color:var(--ink);-web
 .ket-arti .btn{flex:0 0 auto}
 .ket-arti p{margin:0;font-size:11.5px;line-height:1.5;color:var(--muted)}
 .tanpa-arti .arti{display:none}
+
+/* pilihan font, dipasang di <html data-font="..."> oleh kepala halaman */
+html[data-font="amiri"]{--ar:"TM Amiri Quran","TM Naskh",serif}
+html[data-font="scheherazade"]{--ar:"TM Scheherazade","TM Naskh",serif}
+html[data-font="amiri"] .ar{line-height:2.35}
+html[data-font="scheherazade"] .ar{font-size:30px;line-height:2.1}
+.tampilan{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin:10px 2px 0}
+.tampilan label{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted)}
+.tampilan select{padding:7px 8px;border:1px solid var(--line);border-radius:6px;font:13px var(--sans);background:#fff;color:var(--ink)}
+.tampilan .aa{font:700 14px/1 var(--sans);color:var(--teal-dark)}
+
+/* ---------- dua mode murajaah ---------- */
+.mode-bar{display:grid;grid-template-columns:1fr 1fr;gap:0;margin:0 0 8px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.mode-bar button{border:0;background:#fff;padding:9px 6px;font:600 13px/1.2 var(--sans);color:var(--muted);cursor:pointer}
+.mode-bar button+button{border-left:1px solid var(--line)}
+.mode-bar button[aria-pressed="true"]{background:var(--teal-dark);color:#fff}
+.mode-bar button:disabled{opacity:.45;cursor:not-allowed}
+.penyimak{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 8px;font-size:12.5px;color:var(--muted)}
+.penyimak button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 12px;font:600 12.5px/1 var(--sans);color:var(--teal-dark);cursor:pointer}
+.penyimak button[aria-pressed="true"]{background:var(--teal);border-color:var(--teal);color:#fff}
+.levels.mati{display:none}
+
+/* nomor ayat jadi tombol penanda di mode sendiri */
+.ar button.no{display:inline-flex;align-items:center;justify-content:center;gap:1px;width:36px;height:36px;font-size:12px;background:#fff;cursor:pointer;padding:0;margin-left:8px;transition:background .15s,color .15s,border-color .15s}
+.ar button.no:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.ar button.no.t-ragu{background:#FBF2E2;border-color:var(--warn);color:var(--warn);font-weight:700}
+.ar button.no.t-ragu::after{content:"!";margin-left:1px}
+.ar button.no.t-ulangi{background:#B4442E;border-color:#B4442E;color:#fff;font-weight:700}
+.ar button.no.t-ulangi::after{content:"\21BB";margin-left:1px;font-size:11px}
+.mushaf.simak button.no{cursor:default}
+
+/* mode simak: kata yang salah */
+.mushaf.simak .w{cursor:pointer;border-radius:4px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.mushaf.simak .w.salah{background:#FBECE9;color:#B4442E;box-shadow:inset 0 -2px 0 #B4442E}
+.mushaf.simak .w.salah[data-jenis]:not([data-jenis="lupa"])::before{content:attr(data-jenis);font:600 9px/1 var(--sans);color:#B4442E;vertical-align:super;margin-left:2px}
+
+.lembar-jenis{position:fixed;inset:0;z-index:30;background:rgba(15,40,46,.35);display:flex;align-items:flex-end;justify-content:center}
+.lembar-jenis[hidden]{display:none}
+.lembar-isi{background:#fff;width:100%;max-width:520px;border-radius:14px 14px 0 0;padding:14px 16px 20px;display:grid;gap:8px}
+.lembar-isi p{margin:0 0 2px;font:600 13px var(--sans);color:var(--muted)}
+.lembar-isi button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:12px;font:600 14px var(--sans);color:var(--ink);text-align:left;cursor:pointer}
+.lembar-isi button.hapus{color:var(--muted)}
+.hint p{margin:0 0 8px}
+
+/* ---------- dashboard orang tua ---------- */
+.dasbor .perlu{margin:4px 0 6px;padding:14px 16px;border:1px solid var(--line);border-left:4px solid var(--teal);border-radius:10px;background:#fff}
+.perlu h2{margin:0 0 8px;font-size:15px;color:var(--teal-dark)}
+.perlu ul{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.perlu li a{display:block;padding:9px 10px 9px 28px;position:relative;border-radius:6px;color:var(--ink);text-decoration:none;font-size:13.5px;line-height:1.4}
+.perlu li a:hover,.perlu li a:focus-visible{background:#F2F7F8}
+.perlu li a::before{content:"";position:absolute;left:10px;top:14px;width:8px;height:8px;border-radius:50%;background:var(--teal)}
+.perlu li.perlu-w a::before{background:var(--warn)}
+.perlu-beres{margin:0;font-size:13.5px;color:var(--good)}
+
+.kartu-anak-daftar{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+.kartu-anak{display:block;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);text-decoration:none}
+.kartu-anak:hover,.kartu-anak:focus-visible{border-color:var(--w,var(--teal))}
+.ka-kepala{display:flex;align-items:center;gap:10px}
+.ka-ava{flex:0 0 40px}
+.ka-nama{flex:1;font:600 15px/1.25 var(--sans)}
+.ka-nama small{display:block;font-weight:400;font-size:12px;color:var(--muted)}
+.cincin.kecil{width:48px;height:48px;flex:0 0 48px}
+.cincin.kecil span{width:38px;height:38px;font-size:14px;line-height:1}
+.cincin.kecil small{font-size:10px}
+.ka-angka{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:10px 0 8px;font-size:11px;color:var(--muted);text-align:center}
+.ka-angka b{display:block;font-size:16px;color:var(--ink)}
+.kotak30{display:grid;grid-template-columns:repeat(30,1fr);gap:2px}
+.kotak30 i{display:block;aspect-ratio:1;border-radius:2px;background:#EDF1F2}
+.kotak30 i.k1{background:#BFDDE1}
+.kotak30 i.k2{background:#5FA9B3}
+.kotak30 i.k3{background:var(--teal-dark)}
+.kotak30 i.s{box-shadow:inset 0 0 0 1.5px #C9A24B}
+.kotak30-ket{display:flex;justify-content:space-between;font-size:10.5px;color:var(--muted);margin-top:3px}
+.ka-tingkat{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:8px;font-size:11.5px;color:var(--muted)}
+.ka-juz{display:inline-flex;align-items:center;gap:5px}
+.tangga-mini{display:inline-flex;gap:2px}
+.tangga-mini i{display:block;width:8px;height:8px;border-radius:2px;background:#E3EAEC}
+.tangga-mini i.isi{background:var(--teal)}
+
+.menu-ikon{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px;margin:20px 0 8px}
+.menu-ikon a{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;padding:12px 4px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--teal-dark);text-decoration:none;font-size:11.5px;font-weight:600;text-align:center}
+.menu-ikon a:hover,.menu-ikon a:focus-visible{border-color:var(--teal)}
+.menu-ikon em{position:absolute;top:6px;right:8px;font:700 10px/1 var(--sans);font-style:normal;color:var(--muted)}
+.menu-ikon em.perlu-tanda{background:var(--warn);color:#fff;padding:3px 5px;border-radius:999px}
+.dasbor-kutipan{margin-top:14px;opacity:.92}
+
+/* ---------- beranda anak ---------- */
+.lanjut{display:flex;align-items:center;gap:12px;margin:2px 0 14px;padding:14px 16px;border-radius:12px;background:var(--teal-dark);color:#fff;text-decoration:none}
+.lanjut:hover,.lanjut:focus-visible{background:var(--teal)}
+.lanjut-kiri{flex:1;display:grid;gap:2px}
+.lanjut-label{font:600 11.5px/1 var(--sans);color:#BFE0E4}
+.lanjut-judul{font:700 17px/1.3 var(--sans)}
+.lanjut-ket{font-size:12px;color:#D5ECEF}
+.lanjut-panah{flex:0 0 auto}
+
+/* peta juz 30, ringkas: muat satu layar, warna mengikuti tingkat */
+.peta{grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:5px}
+.batu{padding:7px 4px 6px;gap:2px;text-align:center;border-radius:8px}
+.batu-no{font-size:11px;letter-spacing:0}
+.batu-nama{font-size:10px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.batu.nyala.p0{background:#EEF6F7;border-color:#BFDDE1;color:var(--teal-dark)}
+.batu.nyala.p1{background:#D4EAED;border-color:#9ACCD3;color:var(--teal-dark)}
+.batu.nyala.p2{background:#9ACCD3;border-color:#6FB2BB;color:#0B3F47}
+.batu.nyala.p3{background:#3E8F9A;border-color:#3E8F9A;color:#fff}
+.batu.nyala.p4{background:var(--teal-dark);border-color:var(--teal-dark);color:#fff}
+.peta-ket{display:flex;flex-wrap:wrap;gap:4px 10px;margin:8px 0 4px;font-size:11px;color:var(--muted)}
+.peta-ket span{display:inline-flex;align-items:center;gap:4px}
+.batu-warna{display:inline-block;width:11px;height:11px;border-radius:3px;border:1px solid var(--line);background:#fff}
+.batu-warna.p0{background:#EEF6F7;border-color:#BFDDE1}
+.batu-warna.p1{background:#D4EAED;border-color:#9ACCD3}
+.batu-warna.p2{background:#9ACCD3;border-color:#6FB2BB}
+.batu-warna.p3{background:#3E8F9A;border-color:#3E8F9A}
+.batu-warna.p4{background:var(--teal-dark);border-color:var(--teal-dark)}

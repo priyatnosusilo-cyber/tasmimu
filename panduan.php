@@ -147,30 +147,42 @@ kepala('Panduan', null, null, true);
   <article class="wiki-bab" id="murajaah">
     <h3>Saat murajaah</h3>
     <p>Sebelum mushaf terbuka, aplikasi membunyikan ta'awudz dan basmalah kalau orang tua sudah
-    merekamnya. Lalu anak membaca ayat demi ayat.</p>
-    <p>Kalau lupa, ketuk kata yang tertutup untuk membukanya. Setiap kata yang dibuka dihitung
-    sebagai satu bantuan dan dicatat.</p>
-    <p>Setelah selesai membaca satu ayat, pilih salah satu tombol di bawahnya:</p>
+    merekamnya. Di bagian atas ada dua pilihan cara murajaah: <b>Sendiri</b> dan <b>Disimak</b>.</p>
+
+    <p><b>Sendiri.</b> Semua ayat dianggap lancar sampai ditandai. Kalau tersendat, ketuk
+    <b>nomor ayatnya</b>:</p>
     <ul class="wiki-rasa">
       <li><span class="ikon-rasa rasa-lancar"><?= ikon_rasa($ikon['lancar']) ?></span>
-        <span><b>Lancar.</b> Ayatnya terbaca tanpa kesulitan.</span></li>
+        <span><b>Tidak diketuk: lancar.</b> Tidak perlu melakukan apa-apa.</span></li>
       <li><span class="ikon-rasa rasa-ragu"><?= ikon_rasa($ikon['ragu']) ?></span>
-        <span><b>Ragu.</b> Terbaca, tapi tidak yakin. Dicatat untuk orang tua, dan ayatnya
-        tidak masuk antrean kecuali bantuannya <?= AMBANG_MACET ?> kata atau lebih.</span></li>
+        <span><b>Ketuk sekali: ragu.</b> Nomornya menjadi kuning. Dicatat untuk orang tua, dan
+        ayatnya tidak masuk antrean kecuali kata yang dibuka di ayat itu <?= AMBANG_MACET ?> atau lebih.</span></li>
       <li><span class="ikon-rasa rasa-ulangi"><?= ikon_rasa($ikon['ulangi']) ?></span>
-        <span><b>Ulangi.</b> Belum hafal. Ayatnya masuk antrean ulang.</span></li>
+        <span><b>Ketuk dua kali: ulangi.</b> Nomornya menjadi merah dan ayatnya masuk antrean ulang.
+        Ketuk sekali lagi untuk kembali lancar.</span></li>
     </ul>
-    <p>Satu ayat juga otomatis masuk antrean kalau kata yang dibuka di ayat itu
-    <?= AMBANG_MACET ?> atau lebih, apa pun tombol yang dipilih. Setelah semua ayat dijawab,
-    ketuk <b>Selesai sesi</b>.</p>
-    <p><b>Pindah tingkat di tengah sesi.</b> Kalau terasa terlalu sulit atau terlalu mudah, ketuk
-    tingkat lain di deretan lima tombol di atas, misalnya dari <i>awal ayat</i> ke <i>gundul</i>.
-    Deretan ini tetap menempel di atas layar saat ayat digulir. Sesi
-    tidak diulang: ayat yang sudah dijawab tetap, jam baca terus berjalan, dan hanya ayat yang
-    belum dijawab yang berganti tampilan.</p>
+    <p>Kalau lupa, ketuk kata yang tertutup untuk membukanya. Setiap kata yang dibuka dihitung
+    sebagai satu bantuan. Satu ayat otomatis masuk antrean kalau kata yang dibuka di ayat itu
+    <?= AMBANG_MACET ?> atau lebih. Setelah selesai membaca, ketuk <b>Selesai sesi</b>.</p>
+
+    <p><b>Disimak.</b> Ayah, ibu, atau kakak memegang HP, dan anak membaca dari hafalan tanpa
+    melihat layar. Pilih dulu siapa yang menyimak. Teks tampil penuh untuk penyimak.</p>
+    <ul class="wiki-poin">
+      <li>Ketuk <b>kata yang salah atau terlewat</b>: kata itu menyala merah. Ketuk lagi untuk membatalkan.</li>
+      <li>Tekan lama sebuah kata untuk memilih jenis kesalahannya: lupa, tertukar, makhraj, tajwid, atau waqaf.</li>
+      <li>Ayat yang ada kesalahannya masuk antrean ulang. Catatannya tersimpan di simakan bersama nama penyimaknya.</li>
+      <li>Sesi disimak tidak mengubah tingkat bantuan, karena teksnya tampil penuh.</li>
+    </ul>
+
+    <p><b>Pindah tingkat di tengah sesi.</b> Di mode Sendiri, kalau terasa terlalu sulit atau
+    terlalu mudah, ketuk tingkat lain di deretan lima tombol di atas, misalnya dari
+    <i>awal ayat</i> ke <i>gundul</i>. Sesi tidak diulang dan jam baca terus berjalan. Deretan
+    ini tetap menempel di atas layar saat ayat digulir.</p>
     <p><b>Arti.</b> Arti satu ayat utuh dari terjemahan Kemenag tampil kecil di bawah setiap ayat.
     Ini arti per ayat, bukan arti per kata. Tombol <b>Sembunyikan arti</b> di bawah ayat-ayat
     mematikannya, dan pilihannya diingat untuk profil itu di HP tersebut.</p>
+    <p><b>Huruf.</b> Di bawah ayat-ayat ada pilihan <b>Aa Huruf</b>: Naskh (bawaan), Amiri Quran,
+    atau Scheherazade. Pilihannya diingat untuk profil itu di HP tersebut.</p>
   </article>
 
   <article class="wiki-bab" id="antrean">
