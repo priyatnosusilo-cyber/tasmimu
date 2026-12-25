@@ -300,10 +300,69 @@ body{margin:0;background:var(--bg);font-family:var(--sans);color:var(--ink);-web
 /* Tombol Mulai langsung di bawah pilihan surah */
 .btn.mulai{display:flex;flex-direction:column;align-items:center;gap:2px;width:100%;margin:12px 0 4px}
 .btn.mulai small{font-size:11.5px;font-weight:400;opacity:.85}
-.atur{margin:6px 0 4px}
-.atur summary{cursor:pointer;font:600 11px/1 var(--mono);letter-spacing:.07em;
-  text-transform:uppercase;color:var(--teal);padding:8px 0}
-.atur[open] summary{margin-bottom:6px}
+/* Lipatan tingkat: berbentuk tombol dengan panah besar, supaya terlihat bisa diketuk */
+.atur{margin:10px 0 4px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.atur summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;
+  padding:13px 14px;font:600 13px/1.2 var(--sans);color:var(--ink)}
+.atur summary::-webkit-details-marker{display:none}
+.atur summary b{font-weight:600;color:var(--teal);margin-left:auto}
+.atur-panah{flex:0 0 26px;height:26px;border-radius:50%;background:#E3F1F3;position:relative}
+.atur-panah::after{content:"";position:absolute;left:8px;top:6px;width:8px;height:8px;
+  border:solid var(--teal);border-width:0 2.6px 2.6px 0;transform:rotate(45deg);transition:transform .15s}
+.atur[open] .atur-panah::after{transform:rotate(-135deg);top:10px}
+.atur[open]{padding:0 14px 6px}
+.atur[open] summary{padding:13px 0;border-bottom:1px solid var(--line-soft)}
+.atur:focus-within{border-color:var(--teal)}
+
+/* Rentang ayat selalu tampil di atas tombol Mulai */
+.rentang{border:1.5px solid var(--teal);border-radius:10px;padding:12px 12px 4px;margin:4px 0 12px;background:#F3F9FA}
+.rentang.kedip{animation:kedip 1.1s ease-out}
+@keyframes kedip{0%{box-shadow:0 0 0 0 rgba(14,113,128,.55)}100%{box-shadow:0 0 0 14px rgba(14,113,128,0)}}
+.rentang-judul{display:flex;align-items:center;justify-content:space-between;font:700 14px/1.2 var(--sans);color:var(--ink);margin-bottom:10px}
+.rentang-isi{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rentang-kotak{display:grid;grid-template-columns:40px 1fr 40px;grid-template-rows:auto 44px;align-items:center;gap:0}
+.rentang-kotak>span{grid-column:1/-1;font:600 12px/1 var(--sans);color:var(--muted);margin-bottom:5px}
+.rentang-kotak input{height:44px;width:100%;min-width:0;border:1px solid var(--line);border-left:0;border-right:0;
+  text-align:center;font:700 19px/1 var(--sans);color:var(--ink);background:#fff;-moz-appearance:textfield;appearance:textfield}
+.rentang-kotak input::-webkit-inner-spin-button,.rentang-kotak input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.geser{height:44px;border:1px solid var(--line);background:#fff;color:var(--teal);font:600 22px/1 var(--sans);cursor:pointer;padding:0}
+.geser[data-d="-1"]{border-radius:8px 0 0 8px}
+.geser[data-d="1"]{border-radius:0 8px 8px 0}
+.geser:active{background:#E3F1F3}
+.tombol-fav{border:1px solid var(--line);background:#fff;color:var(--teal);border-radius:999px;padding:6px 11px;
+  font:600 12.5px/1 var(--sans);cursor:pointer;display:inline-flex;align-items:center;gap:5px}
+.tombol-fav em{font-style:normal}
+.tombol-fav span{font-size:15px;line-height:1}
+.tombol-fav[aria-pressed="true"]{background:#FBF4E2;border-color:#C9A24B;color:#8A6A1F}
+
+/* Cari surah dan ayat */
+.cari{position:relative;margin-bottom:8px}
+.cari-ikon{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none}
+.cari input{width:100%;box-sizing:border-box;padding:13px 12px 13px 40px;border:1px solid var(--line);border-radius:8px;
+  font:400 14.5px/1.2 var(--sans);color:var(--ink);background:#fff}
+.cari input:focus{outline:2px solid var(--teal);outline-offset:-1px;border-color:var(--teal)}
+.cari-hasil{border:1px solid var(--line);border-radius:8px;margin:-2px 0 12px;overflow:hidden;background:#fff}
+.cari-item{display:grid;grid-template-columns:38px 1fr auto;align-items:center;gap:8px;width:100%;
+  border:0;border-bottom:1px solid var(--line-soft);background:#fff;padding:11px 12px;text-align:left;cursor:pointer;font:inherit;color:var(--ink)}
+.cari-item:last-child{border-bottom:0}
+.cari-item:hover,.cari-item:focus{background:#F3F9FA}
+.ci-no{font:600 12px/1 var(--mono);color:var(--teal)}
+.ci-nama{font:600 14.5px/1.2 var(--sans)}
+.ci-ket{font:400 12.5px/1 var(--sans);color:var(--muted)}
+.cari-kosong{margin:0;padding:12px;font-size:13px;color:var(--muted)}
+
+/* Pintasan favorit dan terakhir */
+.pintas{display:flex;gap:8px;overflow-x:auto;padding:2px 0 6px;scrollbar-width:none}
+.pintas::-webkit-scrollbar{display:none}
+.pin{flex:0 0 auto;display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;
+  padding:9px 12px;text-decoration:none;color:var(--ink);background:#fff;min-width:118px}
+.pin.fav{border-color:#C9A24B;background:#FBF4E2}
+.pin-bintang{color:var(--muted);font-size:15px;line-height:1;display:flex}
+.pin.fav .pin-bintang{color:#B8902F}
+.pin-isi{display:flex;flex-direction:column;gap:3px}
+.pin-isi b{font:600 13.5px/1.1 var(--sans)}
+.pin-isi small{font:400 12px/1 var(--sans);color:var(--muted)}
+.pintas-ket{margin:2px 0 14px}
 
 /* ============================================ halaman sambutan dan sambung */
 .sambut-badan{background:#fff}

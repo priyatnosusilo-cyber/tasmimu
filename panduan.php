@@ -108,11 +108,17 @@ kepala('Panduan', null, null, true);
 
   <article class="wiki-bab" id="memilih">
     <h3>Memilih hafalan</h3>
-    <p>Di layar anak ada dua tab: <b>Per juz</b> dan <b>Per surah</b>. Pilih surahnya, lalu
-    ketuk <b>Mulai murajaah</b> yang ada tepat di bawahnya. Tulisan kecil di tombol itu
-    menunjukkan ayat mana yang akan dibaca.</p>
-    <p>Untuk memilih ayat atau tingkat sendiri, buka <b>Atur ayat dan tingkat</b>. Kalau tidak
-    diatur, aplikasi memakai tingkat terakhir anak di juz itu.</p>
+    <p>Cara tercepat: ketik di kotak <b>Cari surah</b>. Bisa nama (ikhlas, yasin, al-mulk),
+    nomor surah (67), atau langsung dengan ayatnya (2:255, mulk 1-5). Ketuk hasilnya, surah
+    dan rentang ayatnya terisi sendiri.</p>
+    <p>Bisa juga lewat tab <b>Per juz</b> dan <b>Per surah</b>. Di bawahnya selalu ada kotak
+    <b>Rentang ayat</b>: atur dengan tombol − dan +, atau ketik angkanya. Lalu ketuk
+    <b>Mulai murajaah</b>; tulisan kecil di tombol itu menunjukkan ayat yang akan dibaca.</p>
+    <p>Rentang yang sering dipakai bisa disimpan dengan tombol <b>Favoritkan</b>. Favorit dan
+    rentang yang terakhir dikerjakan muncul di <b>Pintasan</b>, sekali ketuk langsung mulai.
+    Paling banyak 8 favorit per profil.</p>
+    <p>Tingkat bisa diganti lewat kotak <b>Tingkat</b> di bawah tombol Mulai. Kalau tidak
+    diganti, aplikasi memakai tingkat terakhir anak di juz itu.</p>
     <p>Kalau ada ayat yang jatuh tempo diulang hari ini, bagian <b>Ayat yang menunggu</b>
     muncul di layar anak. Kerjakan itu dulu.</p>
   </article>

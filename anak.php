@@ -93,6 +93,37 @@ if ($akhir) {
     ];
 }
 
+// Pintasan: rentang favorit, lalu rentang yang terakhir dikerjakan.
+// Tingkat tiap pintasan mengikuti tingkat anak di juz ayat awalnya.
+$pintas_tingkat = function (?int $juz) use ($tingkat_juz): int {
+    return tingkat_sah($tingkat_juz[$juz ?? 30] ?? TINGKAT_BAWAAN);
+};
+$favorit = [];
+foreach (ambil(
+    "SELECT f.surah_id, f.ayat_awal, f.ayat_akhir, sr.nama_latin,
+            (SELECT a.juz FROM ayat a WHERE a.surah_id = f.surah_id AND a.nomor = f.ayat_awal) AS juz
+       FROM favorit f JOIN surah sr ON sr.id = f.surah_id
+      WHERE f.profil_id = ? ORDER BY f.dibuat", [$pid]) as $f) {
+    $favorit[] = ['surah' => (int)$f['surah_id'], 'awal' => (int)$f['ayat_awal'], 'akhir' => (int)$f['ayat_akhir'],
+                  'nama' => (string)$f['nama_latin'], 'tingkat' => $pintas_tingkat($f['juz'] === null ? null : (int)$f['juz'])];
+}
+$kunci_fav = array_map(fn($f) => $f['surah'] . ':' . $f['awal'] . '-' . $f['akhir'], $favorit);
+$terakhir = [];
+foreach (ambil(
+    "SELECT s.surah_id, s.ayat_awal, s.ayat_akhir, MAX(s.selesai) AS kapan, sr.nama_latin,
+            (SELECT a.juz FROM ayat a WHERE a.surah_id = s.surah_id AND a.nomor = s.ayat_awal) AS juz
+       FROM sesi s JOIN surah sr ON sr.id = s.surah_id
+      WHERE s.profil_id = ? AND s.status = 'selesai'
+      GROUP BY s.surah_id, s.ayat_awal, s.ayat_akhir, sr.nama_latin
+      ORDER BY kapan DESC LIMIT 8", [$pid]) as $r) {
+    $k = $r['surah_id'] . ':' . $r['ayat_awal'] . '-' . $r['ayat_akhir'];
+    if (in_array($k, $kunci_fav, true)) continue;
+    $terakhir[] = ['surah' => (int)$r['surah_id'], 'awal' => (int)$r['ayat_awal'], 'akhir' => (int)$r['ayat_akhir'],
+                   'nama' => (string)$r['nama_latin'], 'tingkat' => $pintas_tingkat($r['juz'] === null ? null : (int)$r['juz'])];
+    if (count($terakhir) >= 4) break;
+}
+$csrf = token_csrf();
+
 $lencana = ambil('SELECT * FROM lencana WHERE profil_id = ? ORDER BY didapat DESC LIMIT 8', [$pid]);
 
 $adab   = adab_untuk_halaman($rumah);
@@ -189,8 +220,32 @@ kepala('Halo, ' . $p['nama'], $p, null, true);
   <?php endforeach; ?>
 <?php endif; ?>
 
+  <?php if ($favorit || $terakhir): ?>
+  <div class="sechead"><h2>Pintasan</h2><span>sekali ketuk langsung mulai</span></div>
+  <div class="pintas" id="pintasan">
+    <?php foreach ($favorit as $f): ?>
+      <a class="pin fav" href="murajaah.php?surah=<?= $f['surah'] ?>&awal=<?= $f['awal'] ?>&akhir=<?= $f['akhir'] ?>&tingkat=<?= $f['tingkat'] ?>">
+        <span class="pin-bintang" aria-hidden="true">★</span>
+        <span class="pin-isi"><b><?= h($f['nama']) ?></b><small>ayat <?= $f['awal'] ?><?= $f['akhir'] !== $f['awal'] ? '-' . $f['akhir'] : '' ?></small></span>
+      </a>
+    <?php endforeach; ?>
+    <?php foreach ($terakhir as $f): ?>
+      <a class="pin" href="murajaah.php?surah=<?= $f['surah'] ?>&awal=<?= $f['awal'] ?>&akhir=<?= $f['akhir'] ?>&tingkat=<?= $f['tingkat'] ?>">
+        <span class="pin-bintang" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span>
+        <span class="pin-isi"><b><?= h($f['nama']) ?></b><small>ayat <?= $f['awal'] ?><?= $f['akhir'] !== $f['awal'] ? '-' . $f['akhir'] : '' ?></small></span>
+      </a>
+    <?php endforeach; ?>
+  </div>
+  <?php if (!$favorit): ?><p class="hint pintas-ket">Yang ini terakhir dikerjakan. Rentang yang sering dipakai bisa disimpan dengan tombol Favoritkan di bawah.</p><?php endif; ?>
+  <?php endif; ?>
+
   <?php $daftar_juz = daftar_juz(); ?>
   <div class="sechead"><h2>Murajaah bebas</h2><span>pilih sendiri</span></div>
+  <div class="cari">
+    <svg class="cari-ikon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>
+    <input type="search" id="cari-surah" placeholder="Cari surah, misal ikhlas atau 2:255" autocomplete="off" aria-label="Cari surah atau ayat">
+  </div>
+  <div class="cari-hasil" id="cari-hasil" role="listbox" hidden></div>
   <div class="tab" role="tablist">
     <button class="tab-b" id="tab-juz"   role="tab" aria-selected="true"  aria-controls="isi-juz">Per juz</button>
     <button class="tab-b" id="tab-surah" role="tab" aria-selected="false" aria-controls="isi-surah">Per surah</button>
@@ -213,25 +268,32 @@ kepala('Halo, ' . $p['nama'], $p, null, true);
     </div>
     <input type="hidden" name="surah" id="surah-terpilih" value="112">
 
-    <!-- Tombol langsung di bawah pilihan surah: pilih surah, ketuk Mulai.
-         Rentang ayat tertulis di tombolnya, jadi jelas apa yang dimulai
-         tanpa harus membuka pengaturan di bawahnya. -->
+    <div class="rentang">
+      <div class="rentang-judul"><span>Rentang ayat</span>
+        <button type="button" class="tombol-fav" id="tombol-fav" aria-pressed="false" title="Simpan rentang ini ke favorit">
+          <span aria-hidden="true">☆</span> <em>Favoritkan</em></button></div>
+      <div class="rentang-isi">
+        <label class="rentang-kotak"><span>dari</span>
+          <button type="button" class="geser" data-ke="ayat-awal" data-d="-1" aria-label="Ayat awal kurangi">−</button>
+          <input type="number" name="awal" id="ayat-awal" value="1" min="1" required inputmode="numeric">
+          <button type="button" class="geser" data-ke="ayat-awal" data-d="1" aria-label="Ayat awal tambah">+</button></label>
+        <label class="rentang-kotak"><span>sampai</span>
+          <button type="button" class="geser" data-ke="ayat-akhir" data-d="-1" aria-label="Ayat akhir kurangi">−</button>
+          <input type="number" name="akhir" id="ayat-akhir" value="4" min="1" required inputmode="numeric">
+          <button type="button" class="geser" data-ke="ayat-akhir" data-d="1" aria-label="Ayat akhir tambah">+</button></label>
+      </div>
+      <p class="hint" id="ket-rentang"></p>
+    </div>
+
     <button class="btn pri besar mulai" type="submit">
       <span>Mulai murajaah</span>
       <small id="rentang-mulai">ayat 1 sampai 4</small>
     </button>
 
     <details class="atur">
-      <summary>Atur ayat dan tingkat</summary>
-      <div class="btnrow">
-        <div class="field" style="flex:1 1 120px;margin:0"><span class="lbl">Ayat awal</span>
-          <input type="number" name="awal" id="ayat-awal" value="1" min="1" required></div>
-        <div class="field" style="flex:1 1 120px;margin:0"><span class="lbl">Ayat akhir</span>
-          <input type="number" name="akhir" id="ayat-akhir" value="4" min="1" required></div>
-      </div>
-      <p class="hint" id="ket-rentang"></p>
-      <div class="field" style="margin-top:12px"><span class="lbl">Tingkat</span>
-        <select name="tingkat">
+      <summary><span>Tingkat</span><b id="tingkat-nama"></b><i class="atur-panah" aria-hidden="true"></i></summary>
+      <div class="field" style="margin-top:8px"><span class="lbl">Tingkat</span>
+        <select name="tingkat" id="pilih-tingkat">
           <?php $tdef = tingkat_sah($tingkat_juz[30] ?? TINGKAT_BAWAAN); foreach (URUT_TINGKAT as $i => $n): $t = TINGKAT[$n]; ?>
             <option value="<?= $n ?>"<?= $n === $tdef ? ' selected' : '' ?>><?= $i + 1 ?>. <?= h($t['nama']) ?>, <?= h($t['ket']) ?></option>
           <?php endforeach; ?>
@@ -272,6 +334,7 @@ kepala('Halo, ' . $p['nama'], $p, null, true);
     <a class="btn sm" href="index.php">Ganti profil</a>
   </div>
 </div>
+<script>window.TM_FAV = <?= json_encode(['csrf' => $csrf, 'daftar' => $kunci_fav]) ?>;</script>
 <script>window.SURAH = <?= json_encode(surah_untuk_pemilih(), JSON_UNESCAPED_UNICODE) ?>;</script>
 <script>window.TM_ADAB = <?= json_encode($adab, JSON_UNESCAPED_SLASHES) ?>;</script>
 <script src="<?= aset('assets/pilih.js') ?>"></script>
