@@ -4,6 +4,7 @@ require_once __DIR__ . '/inc/layout.php';
 require_once __DIR__ . '/inc/tingkat.php';
 require_once __DIR__ . '/inc/antrean.php';
 require_once __DIR__ . '/inc/pilih_surah.php';
+require_once __DIR__ . '/inc/target.php';
 
 $rumah = wajib_ortu();
 $rid   = (int)$rumah['id'];
@@ -73,7 +74,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
               [(int)($_POST['tid'] ?? 0), $id]);
         $pesan = 'Target dinonaktifkan.';
     } elseif ($aksi === 'target_sesi') {
-        $n = max(1, min(20, (int)($_POST['jumlah'] ?? 6)));
+        $n = max(1, min(TARGET_KALI_MAKS, (int)($_POST['jumlah'] ?? 6)));
         jalan('UPDATE profil SET target_sesi = ? WHERE id = ?', [$n, $id]);
         $a['target_sesi'] = $n;
         $pesan = 'Target harian diubah.';
@@ -92,8 +93,7 @@ $tingkat = ambil('SELECT juz, tingkat FROM tingkat_anak WHERE profil_id = ? ORDE
 $antre   = ambil('SELECT q.*, a.nomor, sr.nama_latin FROM antrean_ulang q
                     JOIN ayat a ON a.id = q.ayat_id JOIN surah sr ON sr.id = a.surah_id
                    WHERE q.profil_id = ? ORDER BY q.jatuh_tempo LIMIT 20', [$id]);
-$target  = ambil('SELECT t.*, s.nama_latin FROM target t JOIN surah s ON s.id = t.surah_id
-                   WHERE t.profil_id = ? AND t.aktif = 1 ORDER BY t.dibuat DESC', [$id]);
+$target  = target_aktif($id);
 $simakan = ambil('SELECT sm.*, sr.nama_latin, o.nama AS oleh_nama,
                          (SELECT COUNT(*) FROM kesalahan_simakan k WHERE k.simakan_id = sm.id) AS salah
                     FROM simakan sm JOIN surah sr ON sr.id = sm.surah_id
@@ -192,34 +192,8 @@ kepala($a['nama'], null, 'anak · ' . $rumah['nama']);
   <?php endforeach; endif; ?>
 
   <div class="sechead"><h2>Target hafalan</h2><span><?= count($target) ?> aktif</span></div>
-  <?php foreach ($target as $t): ?>
-    <div class="row">
-      <div class="t"><?= h($t['nama_latin']) ?> <?= (int)$t['ayat_awal'] ?> sampai <?= (int)$t['ayat_akhir'] ?>
-        <span class="pill"><?= h(nama_tingkat(tingkat_sah((int)$t['tingkat_min']))) ?> ke atas</span></div>
-      <div class="m"><?= $t['tenggat'] ? h(date('d M Y', strtotime($t['tenggat']))) : 'tanpa tenggat' ?></div>
-      <form method="post" style="margin-top:8px">
-        <input type="hidden" name="csrf" value="<?= h(token_csrf()) ?>">
-        <input type="hidden" name="aksi" value="matikan_target">
-        <input type="hidden" name="tid" value="<?= (int)$t['id'] ?>">
-        <button class="btn sm" type="submit">Nonaktifkan</button>
-      </form>
-    </div>
-  <?php endforeach; ?>
-
-  <form method="post">
-    <input type="hidden" name="csrf" value="<?= h(token_csrf()) ?>">
-    <input type="hidden" name="aksi" value="target">
-    <div class="field"><span class="lbl">Surah</span><select name="surah" required><?php opsi_surah(112); ?></select></div>
-    <div class="btnrow">
-      <div class="field" style="flex:1 1 110px;margin:0"><span class="lbl">Ayat awal</span><input type="number" name="awal" value="1" min="1" required></div>
-      <div class="field" style="flex:1 1 110px;margin:0"><span class="lbl">Ayat akhir</span><input type="number" name="akhir" value="4" min="1" required></div>
-    </div>
-    <div class="field" style="margin-top:12px"><span class="lbl">Tingkat minimum</span>
-      <select name="tingkat"><?php foreach (URUT_TINGKAT as $i => $n): ?>
-        <option value="<?= $n ?>"<?= $n === TINGKAT_BAWAAN ? ' selected' : '' ?>><?= $i + 1 ?>. <?= h(TINGKAT[$n]['nama']) ?></option><?php endforeach; ?></select></div>
-    <div class="field"><span class="lbl">Tenggat</span><input type="date" name="tenggat"></div>
-    <div class="btnrow"><button class="btn pri" type="submit">Tambah target</button></div>
-  </form>
+  <?php foreach ($target as $t): target_kartu($t, target_keadaan($t, $id), false); endforeach; ?>
+  <div class="btnrow"><a class="btn sm pri" href="ortu_target.php?profil=<?= $id ?>#buat">Atur target hafalan</a></div>
 
   <div class="sechead"><h2>Target harian</h2></div>
   <form method="post">
@@ -227,7 +201,7 @@ kepala($a['nama'], null, 'anak · ' . $rumah['nama']);
     <input type="hidden" name="aksi" value="target_sesi">
     <div class="btnrow">
       <div class="field" style="flex:1 1 120px;margin:0"><span class="lbl">Sesi per hari</span>
-        <input type="number" name="jumlah" value="<?= (int)$a['target_sesi'] ?>" min="1" max="20"></div>
+        <input type="number" name="jumlah" value="<?= (int)$a['target_sesi'] ?>" min="1" max="<?= TARGET_KALI_MAKS ?>"></div>
       <button class="btn sm pri" type="submit" style="flex:0 0 auto;align-self:flex-end">Simpan</button>
     </div>
   </form>

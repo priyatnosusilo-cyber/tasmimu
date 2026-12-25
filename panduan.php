@@ -117,6 +117,12 @@ kepala('Panduan', null, null, true);
     <p>Rentang yang sering dipakai bisa disimpan dengan tombol <b>Favoritkan</b>. Favorit dan
     rentang yang terakhir dikerjakan muncul di <b>Pintasan</b>, sekali ketuk langsung mulai.
     Paling banyak 8 favorit per profil.</p>
+    <p><b>Target hafalan.</b> Orang tua membuat target di menu <b>Target hafalan</b>: per juz
+    (misal juz 29 sampai 30) atau per surah, berapa kali murajaah per hari (sampai 100 kali), dan
+    berapa ayat sekali murajaah. Di beranda anak, kartu target menunjukkan hitungan hari ini dan
+    potongan berikutnya. Tiap selesai, layar selesai langsung menawarkan potongan sesudahnya,
+    jadi murajaah puluhan kali sehari tidak perlu bolak-balik ke beranda. Setelah ujung target
+    tercapai, potongan kembali ke awal sebagai putaran baru.</p>
     <p>Tingkat bisa diganti lewat kotak <b>Tingkat</b> di bawah tombol Mulai. Kalau tidak
     diganti, aplikasi memakai tingkat terakhir anak di juz itu.</p>
     <p>Kalau ada ayat yang jatuh tempo diulang hari ini, bagian <b>Ayat yang menunggu</b>

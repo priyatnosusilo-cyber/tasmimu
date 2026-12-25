@@ -17,6 +17,12 @@ $akhir    = max($awal, (int)($_GET['akhir'] ?? $awal));
 $tingkat  = tingkat_sah((int)($_GET['tingkat'] ?? TINGKAT_BAWAAN));
 $acak     = max(10, min(90, (int)($_GET['acak'] ?? 50)));
 $asal     = in_array($_GET['asal'] ?? '', ['target', 'antrean'], true) ? $_GET['asal'] : 'bebas';
+// Target hanya dicatat kalau memang milik profil ini dan masih aktif.
+$target_id = null;
+if ($asal === 'target' && (int)($_GET['target'] ?? 0) > 0) {
+    $tg = ambil1('SELECT id FROM target WHERE id = ? AND profil_id = ? AND aktif = 1', [(int)$_GET['target'], (int)$p['id']]);
+    $target_id = $tg ? (int)$tg['id'] : null;
+}
 
 $surah = ambil1('SELECT * FROM surah WHERE id = ?', [$surah_id]);
 if (!$surah) {
@@ -35,9 +41,9 @@ $total_kata = $siap['total'];
 $muatan     = $siap['muatan'];
 
 jalan(
-    'INSERT INTO sesi (profil_id, tingkat, tingkat_awal, tingkat_terendah, surah_id, ayat_awal, ayat_akhir, jumlah_kata, asal)
-     VALUES (?,?,?,?,?,?,?,?,?)',
-    [$p['id'], $tingkat, $tingkat, $tingkat, $surah_id, $awal, $akhir, $total_kata, $asal]
+    'INSERT INTO sesi (profil_id, tingkat, tingkat_awal, tingkat_terendah, surah_id, ayat_awal, ayat_akhir, jumlah_kata, asal, target_id)
+     VALUES (?,?,?,?,?,?,?,?,?,?)',
+    [$p['id'], $tingkat, $tingkat, $tingkat, $surah_id, $awal, $akhir, $total_kata, $asal, $target_id]
 );
 $sesi_id = (int)db()->lastInsertId();
 

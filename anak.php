@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/inc/layout.php';
+require_once __DIR__ . '/inc/target.php';
 require_once __DIR__ . '/inc/avatar.php';
 require_once __DIR__ . '/inc/tingkat.php';
 require_once __DIR__ . '/inc/antrean.php';
@@ -37,11 +38,7 @@ foreach ($antre as $a) {
     $per_surah[(int)$a['surah_id']]['ayat'][] = (int)$a['nomor'];
 }
 
-$target = ambil(
-    'SELECT t.*, s.nama_latin FROM target t JOIN surah s ON s.id = t.surah_id
-      WHERE t.profil_id = ? AND t.aktif = 1 ORDER BY t.tenggat IS NULL, t.tenggat LIMIT 5',
-    [$pid]
-);
+$target = array_slice(target_aktif($pid), 0, 5);
 
 // Peta juz 30: surah mana yang sudah pernah dikerjakan sampai tingkat berapa.
 $peta = ambil(
@@ -208,16 +205,7 @@ kepala('Halo, ' . $p['nama'], $p, null, true);
 
 <?php if ($target): ?>
   <div class="sechead"><h2>Target dari orang tua</h2><span><?= count($target) ?></span></div>
-  <?php foreach ($target as $t): ?>
-    <a class="kartu-aksi" href="murajaah.php?surah=<?= (int)$t['surah_id'] ?>&awal=<?= (int)$t['ayat_awal'] ?>&akhir=<?= (int)$t['ayat_akhir'] ?>&tingkat=<?= (int)$t['tingkat_min'] ?>&asal=target">
-      <span class="kartu-aksi-ikon">🎯</span>
-      <span>
-        <span class="t"><?= h($t['nama_latin']) ?> <?= (int)$t['ayat_awal'] ?> sampai <?= (int)$t['ayat_akhir'] ?></span>
-        <span class="m"><?= $t['tenggat'] ? 'sampai ' . h(date('d M', strtotime($t['tenggat']))) : 'tanpa tenggat' ?>
-          · <?= h(nama_tingkat(tingkat_sah((int)$t['tingkat_min']))) ?></span>
-      </span>
-    </a>
-  <?php endforeach; ?>
+  <?php foreach ($target as $t): target_kartu($t, target_keadaan($t, $pid), true); endforeach; ?>
 <?php endif; ?>
 
   <?php if ($favorit || $terakhir): ?>

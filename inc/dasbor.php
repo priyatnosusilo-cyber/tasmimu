@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/target.php';
 require_once __DIR__ . '/tingkat.php';
 require_once __DIR__ . '/antrean.php';
 
@@ -141,14 +142,13 @@ function perlu_perhatian(array $rumah, array $profil): array
 
     // Target yang lewat tenggat.
     foreach (ambil(
-        "SELECT t.profil_id, p.nama, sr.nama_latin, t.ayat_awal, t.ayat_akhir, t.tenggat
-           FROM target t JOIN profil p ON p.id = t.profil_id JOIN surah sr ON sr.id = t.surah_id
+        "SELECT t.*, p.nama, sr.nama_latin
+           FROM target t JOIN profil p ON p.id = t.profil_id LEFT JOIN surah sr ON sr.id = t.surah_id
           WHERE t.rumah_id = ? AND t.aktif = 1 AND t.tenggat IS NOT NULL AND t.tenggat < CURDATE()
           ORDER BY t.tenggat LIMIT 3", [$rid]) as $t) {
         $hasil[] = ['jenis' => 'w',
-                    'teks' => 'Target ' . $t['nama'] . ', ' . $t['nama_latin'] . ' ' . (int)$t['ayat_awal'] . ' sampai '
-                            . (int)$t['ayat_akhir'] . ', lewat tenggat ' . date('d M', strtotime($t['tenggat'])),
-                    'link' => 'ortu_anak.php?id=' . (int)$t['profil_id']];
+                    'teks' => 'Target ' . $t['nama'] . ', ' . target_nama($t) . ', lewat tenggat ' . date('d M', strtotime($t['tenggat'])),
+                    'link' => 'ortu_target.php?profil=' . (int)$t['profil_id']];
     }
 
     return $hasil;

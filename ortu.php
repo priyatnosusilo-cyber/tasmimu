@@ -39,6 +39,8 @@ $suara_ada = count(suara_rumah($rid));
 $m_ortu    = motivasi_hari('ortu', $rid);
 $jml_kel   = $admin ? (int)(ambil1('SELECT COUNT(*) AS n FROM rumah WHERE admin = 0')['n'] ?? 0) : 0;
 
+$jml_target = (int)(ambil1('SELECT COUNT(*) AS n FROM target WHERE rumah_id = ? AND aktif = 1', [(int)$rumah['id']])['n'] ?? 0);
+
 $hari_nama = ['Ahad', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 
 /** Ikon garis kecil untuk menu. */
@@ -50,6 +52,7 @@ function ikon_menu(string $nama): string
         'kutipan' => '<path d="M5 6h14v10H9l-4 3.5z"/><path d="M9 10h6M9 13h4"/>',
         'suara'   => '<rect x="9" y="3.5" width="6" height="10" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5v3"/>',
         'profil'  => '<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-3.8 3.6-6 7-6s6.2 2.2 7 6"/>',
+        'target'  => '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.8"/><circle cx="12" cy="12" r="1.3"/>',
         'panduan' => '<path d="M5 4.5h9a3 3 0 0 1 3 3V20H8a3 3 0 0 1-3-3z"/><path d="M17 20h2V7"/><path d="M8.5 9h5M8.5 12.5h5"/>',
     ];
     return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" '
@@ -143,6 +146,8 @@ kepala('Orang tua', null, $rumah['nama']);
   <?php endif; ?>
 
   <nav class="menu-ikon" aria-label="Menu orang tua">
+    <a href="ortu_target.php"><?= ikon_menu('target') ?><span>Target hafalan</span>
+      <?php if ($jml_target > 0): ?><em><?= $jml_target ?></em><?php endif; ?></a>
     <a href="ortu_setelan.php"><?= ikon_menu('setelan') ?><span>Setelan</span></a>
     <?php if ($admin): ?>
       <a href="ortu_keluarga.php"><?= ikon_menu('keluarga') ?><span>Pengguna</span><em><?= $jml_kel ?></em></a>

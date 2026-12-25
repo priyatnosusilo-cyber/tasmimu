@@ -6,6 +6,7 @@ require_once __DIR__ . '/inc/tingkat.php';
 require_once __DIR__ . '/inc/antrean.php';
 require_once __DIR__ . '/inc/adab.php';
 require_once __DIR__ . '/inc/motivasi.php';
+require_once __DIR__ . '/inc/target.php';
 
 $p   = wajib_profil();
 $pid = (int)$p['id'];
@@ -19,6 +20,18 @@ $s = ambil1(
 if (!$s) {
     header('Location: anak.php');
     exit;
+}
+
+// Sesi target: tawarkan potongan berikutnya langsung, supaya murajaah
+// puluhan kali sehari tidak harus bolak-balik ke beranda.
+$t_lanjut = null;
+if (!empty($s['target_id'])) {
+    $tr = ambil1('SELECT t.*, sr.nama_latin FROM target t LEFT JOIN surah sr ON sr.id = t.surah_id
+                   WHERE t.id = ? AND t.profil_id = ? AND t.aktif = 1', [(int)$s['target_id'], $pid]);
+    if ($tr) {
+        $k = target_keadaan($tr, $pid);
+        $t_lanjut = $k['lanjut'] ? $k : null;
+    }
 }
 
 $rasio = (int)$s['jumlah_kata'] > 0
@@ -103,6 +116,15 @@ kepala('Selesai', $p, null, true);
   selesai dulu sebelum menekan tombolnya.</div></div>
 <?php endif; ?>
 
+<?php if ($t_lanjut): ?>
+  <div class="body" style="padding-bottom:0">
+    <a class="lanjut-target" href="<?= h($t_lanjut['lanjut']['url']) ?>">
+      <span class="lt-atas">Target <?= h($t_lanjut['nama']) ?>: <b><?= $t_lanjut['hari_ini'] ?>/<?= $t_lanjut['kali'] ?></b> hari ini</span>
+      <span class="lt-isi">Lanjut <?= h($t_lanjut['lanjut']['teks']) ?></span>
+    </a>
+  </div>
+<?php endif; ?>
+
 <div class="stats">
   <?php if ($simak): ?>
   <div class="stat"><span class="lbl">Kesalahan</span><div class="val"><?= $n_salah ?></div>
@@ -155,7 +177,7 @@ kepala('Selesai', $p, null, true);
   <?php endif; ?>
 
   <div class="btnrow">
-    <a class="btn pri besar" href="anak.php">Kembali ke beranda</a>
+    <a class="btn <?= $t_lanjut ? 'sm' : 'pri besar' ?>" href="anak.php">Kembali ke beranda</a>
     <button class="btn sm" type="button" id="putar-hamdalah" hidden>Dengarkan hamdalah</button>
     <a class="btn sm" href="sesi.php?id=<?= $id ?>">Lihat rincian</a>
   </div>
