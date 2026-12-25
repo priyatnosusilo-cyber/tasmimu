@@ -3,6 +3,9 @@ declare(strict_types=1);
 /**
  * Komitmen dan verifikasi hafalan.
  *
+ * Komitmen: hafalan yang dinyatakan dipegang. Aktual: hasil simakan orang tua
+ * ditambah penilaian sendiri (self assessment), masing-masing tetap dipisah.
+ *
  * Hafalan disimpan sebagai rentang id ayat global (ayat.id urut sesuai mushaf).
  * Ukurannya dihitung dari jumlah kata:
  *   halaman = jumlah (kata ayat / kata halaman itu) atas semua ayat
@@ -18,6 +21,11 @@ require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/target.php';
 
 const VERIFIKASI_BERLAKU_BULAN = 3;
+const HASIL_MANDIRI = [
+    'mutqin'  => 'Lancar',
+    'catatan' => 'Masih ragu',
+    'belum'   => 'Belum hafal',
+];
 const HASIL_VERIFIKASI = [
     'mutqin'  => 'Mutqin',
     'catatan' => 'Lulus dengan catatan',
@@ -146,28 +154,46 @@ function komitmen_pada(int $profil_id, ?string $tanggal = null): ?array
 
 /**
  * Keadaan verifikasi per ayat pada satu tanggal.
- * @return array{lulus:array<int,bool>,lama:array<int,bool>,belum:array<int,bool>}
+ *
+ * lulus/lama/belum : hanya verifikasi orang tua (sumber ortu), catatan terakhir per ayat
+ * aktual           : catatan terakhir per ayat dari sumber mana pun (orang tua atau
+ *                    penilaian sendiri) yang lulus dan masih berlaku
+ * aktual_mandiri   : bagian dari aktual yang catatan terakhirnya penilaian sendiri
+ *
+ * @return array<string,array<int,bool>>
  */
 function verifikasi_pada(int $profil_id, ?string $tanggal = null): array
 {
     $tgl = $tanggal ?? date('Y-m-d');
     $batas = date('Y-m-d', strtotime($tgl . ' -' . VERIFIKASI_BERLAKU_BULAN . ' months'));
-    $akhir = [];   // id ayat => [tanggal, hasil]
+    $ortu = [];    // id ayat => [tanggal, hasil]
+    $semua = [];   // id ayat => [tanggal, hasil, sumber]
     foreach (ambil(
-        'SELECT tanggal, hasil, ayat_id_awal, ayat_id_akhir FROM verifikasi
+        'SELECT tanggal, hasil, sumber, ayat_id_awal, ayat_id_akhir FROM verifikasi
           WHERE profil_id = ? AND tanggal <= ? ORDER BY tanggal, id', [$profil_id, $tgl]) as $v) {
         for ($i = (int)$v['ayat_id_awal']; $i <= (int)$v['ayat_id_akhir']; $i++) {
-            $akhir[$i] = [(string)$v['tanggal'], (string)$v['hasil']];
+            $semua[$i] = [(string)$v['tanggal'], (string)$v['hasil'], (string)$v['sumber']];
+            if ($v['sumber'] === 'ortu') {
+                $ortu[$i] = [(string)$v['tanggal'], (string)$v['hasil']];
+            }
         }
     }
-    $out = ['lulus' => [], 'lama' => [], 'belum' => []];
-    foreach ($akhir as $id => [$t, $h]) {
+    $out = ['lulus' => [], 'lama' => [], 'belum' => [], 'aktual' => [], 'aktual_mandiri' => []];
+    foreach ($ortu as $id => [$t, $h]) {
         if ($h === 'belum') {
             $out['belum'][$id] = true;
         } elseif ($t >= $batas) {
             $out['lulus'][$id] = true;
         } else {
             $out['lama'][$id] = true;
+        }
+    }
+    foreach ($semua as $id => [$t, $h, $sb]) {
+        if ($h !== 'belum' && $t >= $batas) {
+            $out['aktual'][$id] = true;
+            if ($sb === 'mandiri') {
+                $out['aktual_mandiri'][$id] = true;
+            }
         }
     }
     return $out;
@@ -202,6 +228,9 @@ function hafalan_ringkas(int $profil_id): array
         'komitmen'     => $k,
         'k'            => hafalan_ukur($set_k),
         'terverifikasi'=> hafalan_ukur($v['lulus']),
+        'aktual'       => hafalan_ukur($v['aktual']),
+        'aktual_ortu'  => hafalan_ukur(array_diff_key($v['aktual'], $v['aktual_mandiri'])),
+        'aktual_mandiri' => hafalan_ukur($v['aktual_mandiri']),
         'perlu_ulang'  => hafalan_ukur($v['lama']),
         'belum_lulus'  => hafalan_ukur($v['belum']),
         'belum_diuji'  => hafalan_ukur($belum_v),
@@ -227,6 +256,7 @@ function hafalan_riwayat(int $profil_id, int $bulan = 12): array
             'bulan'         => $nama[(int)date('n', $awal_bulan) - 1],
             'komitmen'      => hafalan_ukur($set_k)['juz'],
             'terverifikasi' => hafalan_ukur($v['lulus'])['juz'],
+            'aktual'        => hafalan_ukur($v['aktual'])['juz'],
         ];
     }
     return $out;
@@ -238,7 +268,7 @@ function hafalan_grafik(array $riwayat): string
     $w = 320; $h = 120; $kiri = 26; $bawah = 18; $atas = 8;
     $maks = 1.0;
     foreach ($riwayat as $r) {
-        $maks = max($maks, $r['komitmen'], $r['terverifikasi']);
+        $maks = max($maks, $r['komitmen'], $r['aktual']);
     }
     $maks = ceil($maks);
     $n = max(1, count($riwayat) - 1);
@@ -251,7 +281,7 @@ function hafalan_grafik(array $riwayat): string
         }
         return implode(' ', $p);
     };
-    $svg = '<svg class="grafik-hafalan" viewBox="0 0 ' . $w . ' ' . $h . '" role="img" aria-label="Hafalan per bulan dalam juz">';
+    $svg = '<svg class="grafik-hafalan" viewBox="0 0 ' . $w . ' ' . $h . '" role="img" aria-label="Komitmen dan aktual hafalan per bulan dalam juz">';
     foreach ([0, $maks / 2, $maks] as $g) {
         $yy = round($y($g), 1);
         $svg .= '<line x1="' . $kiri . '" x2="' . ($w - 6) . '" y1="' . $yy . '" y2="' . $yy . '" class="gh-garis"/>'
@@ -265,9 +295,54 @@ function hafalan_grafik(array $riwayat): string
         }
     }
     $svg .= '<polyline points="' . $garis('komitmen') . '" class="gh-komitmen"/>'
-          . '<polyline points="' . $garis('terverifikasi') . '" class="gh-verifikasi"/>';
+          . '<polyline points="' . $garis('aktual') . '" class="gh-verifikasi"/>';
     $akhir = end($riwayat);
     $svg .= '<circle cx="' . round($x($n), 1) . '" cy="' . round($y($akhir['komitmen']), 1) . '" r="3.2" class="gh-titik-k"/>'
-          . '<circle cx="' . round($x($n), 1) . '" cy="' . round($y($akhir['terverifikasi']), 1) . '" r="3.2" class="gh-titik-v"/>';
+          . '<circle cx="' . round($x($n), 1) . '" cy="' . round($y($akhir['aktual']), 1) . '" r="3.2" class="gh-titik-v"/>';
     return $svg . '</svg>';
+}
+
+/** Panel komitmen dan aktual, dipakai di halaman orang tua dan halaman Hafalanku. */
+function hafalan_panel(array $ring, array $riwayat, string $label = ''): void
+{
+    $m = $ring['aktual_mandiri']['juz'];
+    $o = $ring['aktual_ortu']['juz'];
+    ?>
+    <section class="hafalan-ringkas"<?= $label !== '' ? ' aria-label="' . h($label) . '"' : '' ?>>
+      <div class="hr-angka">
+        <div><b><?= angka_juz($ring['k']['juz']) ?></b><span>juz komitmen</span><small><?= angka_hal($ring['k']['halaman']) ?> halaman</small></div>
+        <div class="v"><b><?= angka_juz($ring['aktual']['juz']) ?></b><span>juz aktual</span>
+          <small><?= angka_juz($o) ?> disimak orang tua<?= $m > 0 ? ', ' . angka_juz($m) . ' penilaian sendiri' : '' ?></small></div>
+      </div>
+      <?= hafalan_grafik($riwayat) ?>
+      <p class="gh-legenda"><i class="gh-lk"></i>komitmen <i class="gh-lv"></i>aktual, dalam juz, akhir tiap bulan</p>
+    </section>
+    <?php
+}
+
+/** Riwayat simakan dan penilaian sendiri. $boleh_hapus: fungsi(baris) => bool */
+function hafalan_riwayat_v(array $daftar, string $csrf, int $pid, callable $boleh_hapus): void
+{
+    $batas = date('Y-m-d', strtotime('-' . VERIFIKASI_BERLAKU_BULAN . ' months'));
+    foreach ($daftar as $v) {
+        $mandiri = $v['sumber'] === 'mandiri';
+        $nama_hasil = ($mandiri ? HASIL_MANDIRI : HASIL_VERIFIKASI)[$v['hasil']] ?? '';
+        $lama = $v['hasil'] !== 'belum' && $v['tanggal'] < $batas;
+        ?>
+        <div class="riwayat-v h-<?= h($v['hasil']) ?><?= $mandiri ? ' mandiri' : '' ?><?= $lama ? ' lama' : '' ?>">
+          <div class="rv-atas"><b><?= h(hafalan_nama_rentang($v)) ?></b><span class="rv-hasil"><?= h($nama_hasil) ?></span></div>
+          <div class="rv-ket"><?= h(date('d M Y', strtotime($v['tanggal']))) ?>, <?= $mandiri ? 'penilaian sendiri' : 'disimak ' . h($v['penyimak']) ?><?= $lama ? ', perlu diulang' : '' ?></div>
+          <?php if ($v['catatan'] !== ''): ?><p class="rv-catatan"><?= nl2br(h($v['catatan'])) ?></p><?php endif; ?>
+          <?php if ($boleh_hapus($v)): ?>
+          <form method="post" class="rv-hapus" onsubmit="return confirm('Hapus catatan ini?')">
+            <input type="hidden" name="csrf" value="<?= h($csrf) ?>">
+            <input type="hidden" name="aksi" value="hapus_verifikasi">
+            <input type="hidden" name="profil" value="<?= $pid ?>">
+            <input type="hidden" name="vid" value="<?= (int)$v['id'] ?>">
+            <button type="submit" class="tautan-kecil">hapus</button>
+          </form>
+          <?php endif; ?>
+        </div>
+        <?php
+    }
 }

@@ -131,6 +131,11 @@ kepala('Panduan', null, null, true);
     adalah hasil simakan orang tua untuk satu bagian: mutqin, lulus dengan catatan, atau belum lulus,
     lengkap dengan tanggal dan catatannya. Verifikasi berlaku 3 bulan. Angka komitmen dan terverifikasi
     tampil di dashboard orang tua, dihitung dalam juz dan halaman mushaf Madinah.</p>
+    <p><b>Komitmen dan aktual.</b> Di dashboard, tiap orang punya dua angka: komitmen (yang dinyatakan
+    dipegang) dan aktual. Aktual adalah hasil simakan orang tua ditambah <b>penilaian sendiri</b>.
+    Anak (atau siapa pun) bisa menilai hafalannya sendiri lewat kartu <b>Hafalanku</b> di beranda:
+    lancar, masih ragu, atau belum hafal. Penilaian sendiri selalu ditulis terpisah dari simakan orang
+    tua, dan tidak bisa menghapus simakan orang tua. Kalau satu bagian dinilai lagi, yang dipakai yang terbaru.</p>
     <p>Tingkat bisa diganti lewat kotak <b>Tingkat</b> di bawah tombol Mulai. Kalau tidak
     diganti, aplikasi memakai tingkat terakhir anak di juz itu.</p>
     <p>Kalau ada ayat yang jatuh tempo diulang hari ini, bagian <b>Ayat yang menunggu</b>

@@ -113,12 +113,14 @@ kepala('Orang tua', null, $rumah['nama']);
           <span><?= (int)$a['hari_ini'] ?><small>/<?= $target ?></small></span></span>
       </div>
 
-      <?php $hr = $hafal[(int)$a['id']] ?? null; if ($hr && ($hr['k']['juz'] > 0 || $hr['terverifikasi']['juz'] > 0)):
-          $pv = $hr['k']['juz'] > 0 ? min(100, (int)round($hr['terverifikasi']['juz'] / $hr['k']['juz'] * 100)) : 100; ?>
+      <?php $hr = $hafal[(int)$a['id']] ?? null; if ($hr && ($hr['k']['juz'] > 0 || $hr['aktual']['juz'] > 0)):
+          $po = $hr['k']['juz'] > 0 ? min(100, (int)round($hr['aktual_ortu']['juz'] / $hr['k']['juz'] * 100)) : 0;
+          $pm = $hr['k']['juz'] > 0 ? min(100 - $po, (int)round($hr['aktual_mandiri']['juz'] / $hr['k']['juz'] * 100)) : 0; ?>
       <div class="ka-hafalan">
-        <span>Hafalan <b><?= angka_juz($hr['k']['juz']) ?> juz</b></span>
-        <span>terverifikasi <b><?= angka_juz($hr['terverifikasi']['juz']) ?></b></span>
-        <span class="ka-hbar" aria-hidden="true"><i style="width:<?= $pv ?>%"></i></span>
+        <span>Komitmen <b><?= angka_juz($hr['k']['juz']) ?> juz</b></span>
+        <span>aktual <b><?= angka_juz($hr['aktual']['juz']) ?></b><?php if ($hr['aktual_mandiri']['juz'] > 0): ?>
+          <small>(<?= angka_juz($hr['aktual_mandiri']['juz']) ?> nilai sendiri)</small><?php endif; ?></span>
+        <span class="ka-hbar" aria-hidden="true"><i style="width:<?= $po ?>%"></i><i class="m" style="width:<?= $pm ?>%"></i></span>
       </div>
       <?php endif; ?>
 

@@ -90,8 +90,8 @@ $csrf = token_csrf();
 kepala('Target hafalan', null, $rumah['nama']);
 ?>
 <div class="body">
-  <?php if ($pesan): ?><div class="ok"><?= h($pesan) ?></div><?php endif; ?>
-  <?php if ($galat): ?><div class="err"><?= h($galat) ?></div><?php endif; ?>
+  <?php if ($pesan): ?><div class="kabar ok"><?= h($pesan) ?></div><?php endif; ?>
+  <?php if ($galat): ?><div class="kabar bad"><?= h($galat) ?></div><?php endif; ?>
 
   <?php foreach ($anak as $a):
       $daftar = target_aktif((int)$a['id']); ?>

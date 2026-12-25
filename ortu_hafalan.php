@@ -91,8 +91,8 @@ $csrf = token_csrf();
 kepala('Hafalan', null, $rumah['nama']);
 ?>
 <div class="body">
-  <?php if ($pesan): ?><div class="ok"><?= h($pesan) ?></div><?php endif; ?>
-  <?php if ($galat): ?><div class="err"><?= h($galat) ?></div><?php endif; ?>
+  <?php if ($pesan): ?><div class="kabar ok"><?= h($pesan) ?></div><?php endif; ?>
+  <?php if ($galat): ?><div class="kabar bad"><?= h($galat) ?></div><?php endif; ?>
 
   <nav class="pilih-orang" aria-label="Pilih orang">
     <?php foreach ($semua as $a): ?>
@@ -101,15 +101,11 @@ kepala('Hafalan', null, $rumah['nama']);
   </nav>
 
   <?php if ($profil && $ring): ?>
-  <section class="hafalan-ringkas" aria-label="Ringkasan hafalan <?= h($profil['nama']) ?>">
-    <div class="hr-angka">
-      <div><b><?= angka_juz($ring['k']['juz']) ?></b><span>juz komitmen</span><small><?= angka_hal($ring['k']['halaman']) ?> halaman</small></div>
-      <div class="v"><b><?= angka_juz($ring['terverifikasi']['juz']) ?></b><span>juz terverifikasi</span><small><?= angka_hal($ring['terverifikasi']['halaman']) ?> halaman</small></div>
-    </div>
-    <?= hafalan_grafik($riwayat) ?>
-    <p class="gh-legenda"><i class="gh-lk"></i>komitmen <i class="gh-lv"></i>terverifikasi, dalam juz, akhir tiap bulan</p>
+  <?php hafalan_panel($ring, $riwayat, 'Ringkasan hafalan ' . $profil['nama']); ?>
+  <section class="hafalan-ringkas rinci-saja" aria-label="Rincian verifikasi">
     <ul class="hr-rinci">
-      <?php if ($ring['belum_diuji']['juz'] > 0): ?><li>Belum diverifikasi: <b><?= angka_juz($ring['belum_diuji']['juz']) ?> juz</b> dari komitmen</li><?php endif; ?>
+      <li>Terverifikasi orang tua: <b><?= angka_juz($ring['terverifikasi']['juz']) ?> juz</b></li>
+      <?php if ($ring['belum_diuji']['juz'] > 0): ?><li>Belum disimak orang tua: <b><?= angka_juz($ring['belum_diuji']['juz']) ?> juz</b> dari komitmen</li><?php endif; ?>
       <?php if ($ring['perlu_ulang']['juz'] > 0): ?><li class="w">Perlu diverifikasi ulang (lebih dari <?= VERIFIKASI_BERLAKU_BULAN ?> bulan): <b><?= angka_juz($ring['perlu_ulang']['juz']) ?> juz</b></li><?php endif; ?>
       <?php if ($ring['belum_lulus']['juz'] > 0): ?><li class="w">Belum lulus di verifikasi terakhir: <b><?= angka_juz($ring['belum_lulus']['juz']) ?> juz</b></li><?php endif; ?>
       <?php if ($ring['rawan_ayat'] > 0): ?><li class="w">Rawan lupa: <b><?= $ring['rawan_ayat'] ?> ayat</b> dalam komitmen macet 2 kali atau lebih bulan ini</li><?php endif; ?>
@@ -165,22 +161,9 @@ kepala('Hafalan', null, $rumah['nama']);
     </form>
   </details>
 
-  <div class="sechead"><h2>Riwayat verifikasi</h2><span><?= count($daftar_v) ?></span></div>
+  <div class="sechead"><h2>Riwayat simakan dan penilaian sendiri</h2><span><?= count($daftar_v) ?></span></div>
   <?php if (!$daftar_v): ?><p class="hint">Belum ada verifikasi.</p><?php endif; ?>
-  <?php foreach ($daftar_v as $v): ?>
-    <div class="riwayat-v h-<?= h($v['hasil']) ?><?= $v['hasil'] !== 'belum' && $v['tanggal'] < $batas_lama ? ' lama' : '' ?>">
-      <div class="rv-atas"><b><?= h(hafalan_nama_rentang($v)) ?></b><span class="rv-hasil"><?= h(HASIL_VERIFIKASI[$v['hasil']]) ?></span></div>
-      <div class="rv-ket"><?= h(date('d M Y', strtotime($v['tanggal']))) ?>, disimak <?= h($v['penyimak']) ?><?= $v['hasil'] !== 'belum' && $v['tanggal'] < $batas_lama ? ', perlu diulang' : '' ?></div>
-      <?php if ($v['catatan'] !== ''): ?><p class="rv-catatan"><?= nl2br(h($v['catatan'])) ?></p><?php endif; ?>
-      <form method="post" class="rv-hapus" onsubmit="return confirm('Hapus catatan verifikasi ini?')">
-        <input type="hidden" name="csrf" value="<?= h($csrf) ?>">
-        <input type="hidden" name="aksi" value="hapus_verifikasi">
-        <input type="hidden" name="profil" value="<?= $pid ?>">
-        <input type="hidden" name="vid" value="<?= (int)$v['id'] ?>">
-        <button type="submit" class="tautan-kecil">hapus</button>
-      </form>
-    </div>
-  <?php endforeach; ?>
+  <?php hafalan_riwayat_v($daftar_v, $csrf, $pid, fn($v) => true); ?>
 
   <div class="sechead"><h2>Riwayat komitmen</h2></div>
   <?php if (!$daftar_k): ?><p class="hint">Belum ada komitmen.</p><?php endif; ?>
@@ -197,7 +180,9 @@ kepala('Hafalan', null, $rumah['nama']);
   </table>
   <?php endif; ?>
 
-  <p class="hint">Hafalan dihitung dalam halaman mushaf Madinah (604 halaman) dan juz, dari jumlah kata, jadi
+  <p class="hint">Aktual = hasil simakan orang tua ditambah penilaian sendiri, keduanya ditulis terpisah.
+  Kalau satu bagian dinilai dua kali, yang dipakai catatan yang terbaru.
+  Hafalan dihitung dalam halaman mushaf Madinah (604 halaman) dan juz, dari jumlah kata, jadi
   setengah halaman terhitung 0,5 halaman. Verifikasi berlaku <?= VERIFIKASI_BERLAKU_BULAN ?> bulan, setelah itu diberi
   tanda perlu diulang. Hasil "belum lulus" membatalkan kelulusan sebelumnya untuk bagian itu.</p>
   <div class="btnrow"><a class="btn sm" href="ortu.php">Kembali</a></div>

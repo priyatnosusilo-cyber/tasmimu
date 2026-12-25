@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__ . '/inc/layout.php';
 require_once __DIR__ . '/inc/target.php';
+require_once __DIR__ . '/inc/hafalan.php';
 require_once __DIR__ . '/inc/avatar.php';
 require_once __DIR__ . '/inc/tingkat.php';
 require_once __DIR__ . '/inc/antrean.php';
@@ -202,6 +203,14 @@ kepala('Halo, ' . $p['nama'], $p, null, true);
     </a>
   <?php endforeach; ?>
 <?php endif; ?>
+
+<?php $hku = hafalan_ringkas($pid); ?>
+  <a class="kartu-hafalanku" href="hafalanku.php">
+    <span class="kh-judul">Hafalanku</span>
+    <span class="kh-angka"><span><b><?= angka_juz($hku['k']['juz']) ?></b> juz komitmen</span>
+      <span class="v"><b><?= angka_juz($hku['aktual']['juz']) ?></b> juz aktual</span></span>
+    <span class="kh-aksi">Nilai hafalanku</span>
+  </a>
 
 <?php if ($target): ?>
   <div class="sechead"><h2>Target dari orang tua</h2><span><?= count($target) ?></span></div>
