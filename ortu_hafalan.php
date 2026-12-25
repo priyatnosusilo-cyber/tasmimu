@@ -50,7 +50,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                   [$kid, $r['jenis'], $r['juz_awal'], $r['juz_akhir'], $r['surah_id'], $r['ayat_awal'], $r['ayat_akhir'], $r['ayat_id_awal'], $r['ayat_id_akhir']]);
         }
         db()->commit();
-        $pesan = 'Komitmen diperbarui: ' . angka_juz($ukur['juz']) . ' juz (' . angka_hal($ukur['halaman']) . ' halaman).';
+        $pesan = 'Komitmen diperbarui: ' . number_format($ukur['ayat'], 0, ',', '.') . ' ayat, ' . $ukur['surah'] . ' surah utuh, '
+              . angka_juz($ukur['juz']) . ' juz (' . angka_hal($ukur['halaman']) . ' halaman).';
     } elseif ($aksi === 'verifikasi') {
         $r = hafalan_rentang_isian((array)($_POST['v'] ?? []));
         $hasil = array_key_exists($_POST['hasil'] ?? '', HASIL_VERIFIKASI) ? $_POST['hasil'] : '';
@@ -77,6 +78,7 @@ foreach ($semua as $a) {
         $profil = $a;
     }
 }
+$sat  = satuan_kini();
 $ring = $pid ? hafalan_ringkas($pid) : null;
 $riwayat = $pid ? hafalan_riwayat($pid) : [];
 $daftar_v = $pid ? ambil(
@@ -101,13 +103,15 @@ kepala('Hafalan', null, $rumah['nama']);
   </nav>
 
   <?php if ($profil && $ring): ?>
-  <?php hafalan_panel($ring, $riwayat, 'Ringkasan hafalan ' . $profil['nama']); ?>
+  <?php hafalan_panel($ring, $riwayat, 'Ringkasan hafalan ' . $profil['nama'], 'ortu_hafalan.php?profil=' . $pid); ?>
   <section class="hafalan-ringkas rinci-saja" aria-label="Rincian verifikasi">
     <ul class="hr-rinci">
-      <li>Terverifikasi orang tua: <b><?= angka_juz($ring['terverifikasi']['juz']) ?> juz</b></li>
-      <?php if ($ring['belum_diuji']['juz'] > 0): ?><li>Belum disimak orang tua: <b><?= angka_juz($ring['belum_diuji']['juz']) ?> juz</b> dari komitmen</li><?php endif; ?>
-      <?php if ($ring['perlu_ulang']['juz'] > 0): ?><li class="w">Perlu diverifikasi ulang (lebih dari <?= VERIFIKASI_BERLAKU_BULAN ?> bulan): <b><?= angka_juz($ring['perlu_ulang']['juz']) ?> juz</b></li><?php endif; ?>
-      <?php if ($ring['belum_lulus']['juz'] > 0): ?><li class="w">Belum lulus di verifikasi terakhir: <b><?= angka_juz($ring['belum_lulus']['juz']) ?> juz</b></li><?php endif; ?>
+      <li>Lulus simakan orang tua: <b><?= angka_satuan($ring['terverifikasi'], $sat) ?> <?= h(strtolower(SATUAN_HAFALAN[$sat]['nama'])) ?></b><?php
+        $tertimpa = $ring['terverifikasi']['ayat'] - $ring['aktual_ortu']['ayat'];
+        if ($tertimpa > 0): ?>, <?= number_format($tertimpa, 0, ',', '.') ?> ayat di antaranya sudah dinilai ulang lewat penilaian sendiri yang lebih baru<?php endif; ?></li>
+      <?php if ($ring['belum_diuji']['ayat'] > 0): ?><li>Belum disimak orang tua: <b><?= angka_satuan($ring['belum_diuji'], $sat) ?> <?= h(strtolower(SATUAN_HAFALAN[$sat]['nama'])) ?></b> dari komitmen</li><?php endif; ?>
+      <?php if ($ring['perlu_ulang']['ayat'] > 0): ?><li class="w">Perlu diverifikasi ulang (lebih dari <?= VERIFIKASI_BERLAKU_BULAN ?> bulan): <b><?= angka_satuan($ring['perlu_ulang'], $sat) ?> <?= h(strtolower(SATUAN_HAFALAN[$sat]['nama'])) ?></b></li><?php endif; ?>
+      <?php if ($ring['belum_lulus']['ayat'] > 0): ?><li class="w">Belum lulus di verifikasi terakhir: <b><?= angka_satuan($ring['belum_lulus'], $sat) ?> <?= h(strtolower(SATUAN_HAFALAN[$sat]['nama'])) ?></b></li><?php endif; ?>
       <?php if ($ring['rawan_ayat'] > 0): ?><li class="w">Rawan lupa: <b><?= $ring['rawan_ayat'] ?> ayat</b> dalam komitmen macet 2 kali atau lebih bulan ini</li><?php endif; ?>
     </ul>
   </section>
@@ -168,12 +172,20 @@ kepala('Hafalan', null, $rumah['nama']);
   <div class="sechead"><h2>Riwayat komitmen</h2></div>
   <?php if (!$daftar_k): ?><p class="hint">Belum ada komitmen.</p><?php endif; ?>
   <table class="tabel-k">
-    <?php $lalu = null; foreach (array_reverse($daftar_k) as $k) { $k['selisih'] = $lalu === null ? null : (float)$k['juz'] - $lalu; $lalu = (float)$k['juz']; $baris[] = $k; }
+    <?php $lalu = null;
+          foreach (array_reverse($daftar_k) as $k) {
+              $u = hafalan_ukur(hafalan_himpunan(array_map(fn($r) => [(int)$r['ayat_id_awal'], (int)$r['ayat_id_akhir']],
+                   ambil('SELECT ayat_id_awal, ayat_id_akhir FROM komitmen_rentang WHERE komitmen_id = ?', [(int)$k['id']]))));
+              $k['u'] = $u;
+              $k['selisih'] = $lalu === null ? null : (float)$u[$sat] - (float)$lalu[$sat];
+              $lalu = $u; $baris[] = $k;
+          }
+          $beda = fn(float $x) => $sat === 'juz' ? angka_juz($x) : ($sat === 'halaman' ? angka_hal($x) : number_format($x, 0, ',', '.'));
           foreach (array_reverse($baris ?? []) as $k): ?>
       <tr><td><?= h(date('d M Y', strtotime($k['tanggal']))) ?></td>
-        <td><b><?= angka_juz((float)$k['juz']) ?> juz</b>
+        <td><b><?= angka_satuan($k['u'], $sat) ?> <?= h(strtolower(SATUAN_HAFALAN[$sat]['nama'])) ?></b> <small><?= persen_satuan($k['u'], $sat) ?></small>
           <?php if ($k['selisih'] !== null && abs($k['selisih']) >= 0.005): ?>
-            <span class="<?= $k['selisih'] > 0 ? 'naik' : 'turun' ?>"><?= $k['selisih'] > 0 ? '+' : '−' ?><?= angka_juz(abs($k['selisih'])) ?></span>
+            <span class="<?= $k['selisih'] > 0 ? 'naik' : 'turun' ?>"><?= $k['selisih'] > 0 ? '+' : '−' ?><?= $beda(abs($k['selisih'])) ?></span>
           <?php endif; ?></td>
         <td><?= h($k['catatan']) ?></td></tr>
     <?php endforeach; ?>

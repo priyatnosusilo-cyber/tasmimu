@@ -778,3 +778,9 @@ html[data-font="scheherazade"] .ar{font-size:30px;line-height:2.1}
 .kotak-form-polos{border:1px solid var(--line);border-radius:10px;background:#fff;padding:4px 12px 2px;margin-bottom:6px}
 .hafalan-ringkas.rinci-saja{padding-top:2px}
 .hafalan-ringkas.rinci-saja .hr-rinci{border-top:0}
+.pilih-satuan{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);border-radius:8px;overflow:hidden;margin:0 0 12px}
+.pilih-satuan a{text-align:center;padding:9px 4px;font:600 13px/1 var(--sans);color:var(--muted);text-decoration:none;background:#fff}
+.pilih-satuan a+a{border-left:1px solid var(--line)}
+.pilih-satuan a[aria-current]{background:var(--teal);color:#fff}
+.hr-lain{margin:10px 0 0;font:400 12.5px/1.45 var(--sans);color:var(--muted)}
+.tabel-k small{color:var(--muted);font-size:11.5px}

@@ -204,11 +204,11 @@ kepala('Halo, ' . $p['nama'], $p, null, true);
   <?php endforeach; ?>
 <?php endif; ?>
 
-<?php $hku = hafalan_ringkas($pid); ?>
+<?php $hku = hafalan_ringkas($pid); $sat = satuan_kini(); ?>
   <a class="kartu-hafalanku" href="hafalanku.php">
     <span class="kh-judul">Hafalanku</span>
-    <span class="kh-angka"><span><b><?= angka_juz($hku['k']['juz']) ?></b> juz komitmen</span>
-      <span class="v"><b><?= angka_juz($hku['aktual']['juz']) ?></b> juz aktual</span></span>
+    <span class="kh-angka"><span><b><?= angka_satuan($hku['k'], $sat) ?></b> <?= h(strtolower(SATUAN_HAFALAN[$sat]['nama'])) ?> komitmen</span>
+      <span class="v"><b><?= angka_satuan($hku['aktual'], $sat) ?></b> <?= h(strtolower(SATUAN_HAFALAN[$sat]['nama'])) ?> aktual, <?= persen_satuan($hku['aktual'], $sat) ?></span></span>
     <span class="kh-aksi">Nilai hafalanku</span>
   </a>
 

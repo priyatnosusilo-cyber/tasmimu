@@ -22,6 +22,7 @@ $admin = (int)$rumah['admin'] === 1;
 $profil  = ringkasan_profil($rid);
 $perlu   = perlu_perhatian($rumah, $profil);
 // Hafalan per orang: komitmen dan terverifikasi, plus pengingat verifikasi ulang.
+$sat   = satuan_kini();
 $hafal = [];
 foreach ($profil as $a) {
     $hafal[(int)$a['id']] = hafalan_ringkas((int)$a['id']);
@@ -113,13 +114,13 @@ kepala('Orang tua', null, $rumah['nama']);
           <span><?= (int)$a['hari_ini'] ?><small>/<?= $target ?></small></span></span>
       </div>
 
-      <?php $hr = $hafal[(int)$a['id']] ?? null; if ($hr && ($hr['k']['juz'] > 0 || $hr['aktual']['juz'] > 0)):
-          $po = $hr['k']['juz'] > 0 ? min(100, (int)round($hr['aktual_ortu']['juz'] / $hr['k']['juz'] * 100)) : 0;
-          $pm = $hr['k']['juz'] > 0 ? min(100 - $po, (int)round($hr['aktual_mandiri']['juz'] / $hr['k']['juz'] * 100)) : 0; ?>
+      <?php $hr = $hafal[(int)$a['id']] ?? null; if ($hr && ($hr['k']['ayat'] > 0 || $hr['aktual']['ayat'] > 0)):
+          $po = $hr['k']['ayat'] > 0 ? min(100, (int)round($hr['aktual_ortu']['ayat'] / $hr['k']['ayat'] * 100)) : 0;
+          $pm = $hr['k']['ayat'] > 0 ? min(100 - $po, (int)round($hr['aktual_mandiri']['ayat'] / $hr['k']['ayat'] * 100)) : 0; ?>
       <div class="ka-hafalan">
-        <span>Komitmen <b><?= angka_juz($hr['k']['juz']) ?> juz</b></span>
-        <span>aktual <b><?= angka_juz($hr['aktual']['juz']) ?></b><?php if ($hr['aktual_mandiri']['juz'] > 0): ?>
-          <small>(<?= angka_juz($hr['aktual_mandiri']['juz']) ?> nilai sendiri)</small><?php endif; ?></span>
+        <span>Komitmen <b><?= angka_satuan($hr['k'], $sat) ?> <?= h(strtolower(SATUAN_HAFALAN[$sat]['nama'])) ?></b> <small><?= persen_satuan($hr['k'], $sat) ?></small></span>
+        <span>aktual <b><?= angka_satuan($hr['aktual'], $sat) ?></b> <small><?= persen_satuan($hr['aktual'], $sat) ?></small><?php if ($hr['aktual_mandiri']['ayat'] > 0): ?>
+          <small>(<?= angka_satuan($hr['aktual_mandiri'], $sat) ?> nilai sendiri)</small><?php endif; ?></span>
         <span class="ka-hbar" aria-hidden="true"><i style="width:<?= $po ?>%"></i><i class="m" style="width:<?= $pm ?>%"></i></span>
       </div>
       <?php endif; ?>

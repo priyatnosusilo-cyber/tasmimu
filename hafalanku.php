@@ -35,6 +35,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
+satuan_kini();
 $ring = hafalan_ringkas($pid);
 $riwayat = hafalan_riwayat($pid);
 $daftar_v = ambil(
@@ -49,7 +50,7 @@ kepala('Hafalanku', $p);
   <?php if ($pesan): ?><div class="kabar ok"><?= h($pesan) ?></div><?php endif; ?>
   <?php if ($galat): ?><div class="kabar bad"><?= h($galat) ?></div><?php endif; ?>
 
-  <?php hafalan_panel($ring, $riwayat, 'Hafalanku'); ?>
+  <?php hafalan_panel($ring, $riwayat, 'Hafalanku', 'hafalanku.php'); ?>
 
   <div class="sechead"><h2>Komitmen</h2><span><?= $ring['komitmen'] ? 'per ' . h(date('d M Y', strtotime($ring['komitmen']['tanggal']))) : 'belum diisi orang tua' ?></span></div>
   <?php if ($ring['komitmen']): ?>

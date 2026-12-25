@@ -192,11 +192,11 @@ kepala($a['nama'], null, 'anak · ' . $rumah['nama']);
     </div>
   <?php endforeach; endif; ?>
 
-  <?php $hr = hafalan_ringkas($id); ?>
+  <?php $hr = hafalan_ringkas($id); $sat = satuan_kini(); ?>
   <div class="sechead"><h2>Hafalan</h2><span><?= $hr['komitmen'] ? 'komitmen per ' . h(date('d M Y', strtotime($hr['komitmen']['tanggal']))) : 'belum ada komitmen' ?></span></div>
   <div class="hr-angka kecil">
-    <div><b><?= angka_juz($hr['k']['juz']) ?></b><span>juz komitmen</span></div>
-    <div class="v"><b><?= angka_juz($hr['aktual']['juz']) ?></b><span>juz aktual</span></div>
+    <div><b><?= angka_satuan($hr['k'], $sat) ?></b><span><?= h(strtolower(SATUAN_HAFALAN[$sat]['nama'])) ?> komitmen, <?= persen_satuan($hr['k'], $sat) ?></span></div>
+    <div class="v"><b><?= angka_satuan($hr['aktual'], $sat) ?></b><span><?= h(strtolower(SATUAN_HAFALAN[$sat]['nama'])) ?> aktual, <?= persen_satuan($hr['aktual'], $sat) ?></span></div>
   </div>
   <div class="btnrow"><a class="btn sm pri" href="ortu_hafalan.php?profil=<?= $id ?>">Komitmen dan verifikasi</a></div>
 

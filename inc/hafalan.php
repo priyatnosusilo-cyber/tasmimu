@@ -39,14 +39,16 @@ function hafalan_data(): array
     if ($d !== null) {
         return $d;
     }
-    $d = ['ayat' => [], 'kata_hal' => [], 'kata_juz' => []];
-    foreach (ambil('SELECT id, juz, halaman, jumlah_kata FROM ayat ORDER BY id') as $a) {
+    $d = ['ayat' => [], 'kata_hal' => [], 'kata_juz' => [], 'ayat_surah' => []];
+    foreach (ambil('SELECT id, surah_id, juz, halaman, jumlah_kata FROM ayat ORDER BY id') as $a) {
         $k = max(1, (int)$a['jumlah_kata']);
         $h = (int)$a['halaman'];
         $j = (int)$a['juz'];
-        $d['ayat'][(int)$a['id']] = [$h, $j, $k];
+        $sr = (int)$a['surah_id'];
+        $d['ayat'][(int)$a['id']] = [$h, $j, $k, $sr];
         $d['kata_hal'][$h] = ($d['kata_hal'][$h] ?? 0) + $k;
         $d['kata_juz'][$j] = ($d['kata_juz'][$j] ?? 0) + $k;
+        $d['ayat_surah'][$sr] = ($d['ayat_surah'][$sr] ?? 0) + 1;
     }
     return $d;
 }
@@ -67,21 +69,98 @@ function hafalan_himpunan(array $rentang): array
     return $set;
 }
 
-/** @param array<int,bool> $set @return array{halaman:float,juz:float} */
+/**
+ * Ukuran satu himpunan ayat dalam empat satuan.
+ * ayat: jumlah ayat. surah: surah yang seluruh ayatnya ada (utuh saja).
+ * juz dan halaman: desimal dari jumlah kata.
+ *
+ * @param array<int,bool> $set
+ * @return array{ayat:int,surah:int,juz:float,halaman:float}
+ */
 function hafalan_ukur(array $set): array
 {
     $d = hafalan_data();
     $hal = 0.0;
     $juz = 0.0;
+    $n = 0;
+    $per_surah = [];
     foreach ($set as $id => $_) {
         if (!isset($d['ayat'][$id])) {
             continue;
         }
-        [$h, $j, $k] = $d['ayat'][$id];
+        [$h, $j, $k, $sr] = $d['ayat'][$id];
         $hal += $k / $d['kata_hal'][$h];
         $juz += $k / $d['kata_juz'][$j];
+        $n++;
+        $per_surah[$sr] = ($per_surah[$sr] ?? 0) + 1;
     }
-    return ['halaman' => round($hal, 2), 'juz' => round($juz, 2)];
+    $utuh = 0;
+    foreach ($per_surah as $sr => $c) {
+        if ($c >= $d['ayat_surah'][$sr]) {
+            $utuh++;
+        }
+    }
+    return ['ayat' => $n, 'surah' => $utuh, 'halaman' => round($hal, 2), 'juz' => round($juz, 2)];
+}
+
+/** Satuan tampilan yang bisa dipilih, dengan jumlah seluruh Al-Qur'an. */
+const SATUAN_HAFALAN = [
+    'ayat'    => ['nama' => 'Ayat',    'total' => 6236],
+    'surah'   => ['nama' => 'Surah',   'total' => 114],
+    'juz'     => ['nama' => 'Juz',     'total' => 30],
+    'halaman' => ['nama' => 'Halaman', 'total' => 604],
+];
+
+/** Satuan yang dipilih: dari ?satuan=, lalu disimpan di cookie supaya dipakai lagi. */
+function satuan_kini(): string
+{
+    static $s = null;
+    if ($s !== null) {
+        return $s;
+    }
+    $minta = (string)($_GET['satuan'] ?? '');
+    if (isset(SATUAN_HAFALAN[$minta])) {
+        $s = $minta;
+        if (!headers_sent()) {
+            setcookie('tm_satuan', $s, ['expires' => time() + 31536000, 'path' => '/', 'samesite' => 'Lax',
+                                         'secure' => !empty($_SERVER['HTTPS']), 'httponly' => true]);
+        }
+        return $s;
+    }
+    $c = (string)($_COOKIE['tm_satuan'] ?? '');
+    return $s = isset(SATUAN_HAFALAN[$c]) ? $c : 'juz';
+}
+
+/** Angka dalam satuan tertentu, sebagai teks: "1.234", "37", "1,5", "102,6". */
+function angka_satuan(array $u, string $s): string
+{
+    if ($s === 'ayat') {
+        return number_format((int)$u['ayat'], 0, ',', '.');
+    }
+    if ($s === 'surah') {
+        return (string)(int)$u['surah'];
+    }
+    return $s === 'halaman' ? angka_hal((float)$u['halaman']) : angka_juz((float)$u['juz']);
+}
+
+/** Persen dari seluruh Al-Qur'an dalam satuan itu: "5,3%". */
+function persen_satuan(array $u, string $s): string
+{
+    $p = (float)$u[$s] / SATUAN_HAFALAN[$s]['total'] * 100;
+    $p = round($p, 1);
+    return (abs($p - round($p)) < 0.05 ? (string)(int)round($p) : number_format($p, 1, ',', '')) . '%';
+}
+
+/** "1.234 ayat, 37 surah, 5 juz, 102,6 halaman" tanpa satuan yang sedang dipakai. */
+function satuan_lain(array $u, string $kecuali): string
+{
+    $out = [];
+    foreach (SATUAN_HAFALAN as $k => $x) {
+        if ($k !== $kecuali) {
+            $out[] = angka_satuan($u, $k) . ' ' . strtolower($x['nama']);
+        }
+    }
+    return implode(', ', $out);
 }
 
 /** Angka juz untuk ditampilkan: 5, 1,5, 0,25. */
@@ -252,11 +331,12 @@ function hafalan_riwayat(int $profil_id, int $bulan = 12): array
         $k = komitmen_pada($profil_id, $tgl);
         $set_k = $k ? hafalan_himpunan(array_map(fn($r) => [(int)$r['ayat_id_awal'], (int)$r['ayat_id_akhir']], $k['rentang'])) : [];
         $v = verifikasi_pada($profil_id, $tgl);
+        $s = satuan_kini();
         $out[] = [
             'bulan'         => $nama[(int)date('n', $awal_bulan) - 1],
-            'komitmen'      => hafalan_ukur($set_k)['juz'],
-            'terverifikasi' => hafalan_ukur($v['lulus'])['juz'],
-            'aktual'        => hafalan_ukur($v['aktual'])['juz'],
+            'komitmen'      => (float)hafalan_ukur($set_k)[$s],
+            'terverifikasi' => (float)hafalan_ukur($v['lulus'])[$s],
+            'aktual'        => (float)hafalan_ukur($v['aktual'])[$s],
         ];
     }
     return $out;
@@ -270,7 +350,10 @@ function hafalan_grafik(array $riwayat): string
     foreach ($riwayat as $r) {
         $maks = max($maks, $r['komitmen'], $r['aktual']);
     }
-    $maks = ceil($maks);
+    $satuan = satuan_kini();
+    $maks = $satuan === 'juz' ? ceil($maks) : ($satuan === 'ayat' ? ceil($maks / 50) * 50 : ceil($maks / 2) * 2);
+    $angka = fn($g) => $satuan === 'juz' ? angka_juz((float)$g)
+        : ($satuan === 'halaman' ? angka_hal((float)$g) : number_format((float)$g, 0, ',', '.'));
     $n = max(1, count($riwayat) - 1);
     $x = fn($i) => $kiri + ($w - $kiri - 6) * $i / $n;
     $y = fn($v) => $atas + ($h - $atas - $bawah) * (1 - $v / $maks);
@@ -281,11 +364,11 @@ function hafalan_grafik(array $riwayat): string
         }
         return implode(' ', $p);
     };
-    $svg = '<svg class="grafik-hafalan" viewBox="0 0 ' . $w . ' ' . $h . '" role="img" aria-label="Komitmen dan aktual hafalan per bulan dalam juz">';
+    $svg = '<svg class="grafik-hafalan" viewBox="0 0 ' . $w . ' ' . $h . '" role="img" aria-label="Komitmen dan aktual hafalan per bulan dalam ' . h(strtolower(SATUAN_HAFALAN[$satuan]['nama'])) . '">';
     foreach ([0, $maks / 2, $maks] as $g) {
         $yy = round($y($g), 1);
         $svg .= '<line x1="' . $kiri . '" x2="' . ($w - 6) . '" y1="' . $yy . '" y2="' . $yy . '" class="gh-garis"/>'
-              . '<text x="' . ($kiri - 5) . '" y="' . ($yy + 3.5) . '" class="gh-angka" text-anchor="end">' . h(angka_juz((float)$g)) . '</text>';
+              . '<text x="' . ($kiri - 5) . '" y="' . ($yy + 3.5) . '" class="gh-angka" text-anchor="end">' . h($angka($g)) . '</text>';
     }
     foreach ($riwayat as $i => $r) {
         if ($i % 2 === (count($riwayat) - 1) % 2) {
@@ -303,19 +386,32 @@ function hafalan_grafik(array $riwayat): string
 }
 
 /** Panel komitmen dan aktual, dipakai di halaman orang tua dan halaman Hafalanku. */
-function hafalan_panel(array $ring, array $riwayat, string $label = ''): void
+function hafalan_panel(array $ring, array $riwayat, string $label = '', string $dasar_url = ''): void
 {
-    $m = $ring['aktual_mandiri']['juz'];
-    $o = $ring['aktual_ortu']['juz'];
+    $s = satuan_kini();
+    $nama = strtolower(SATUAN_HAFALAN[$s]['nama']);
+    $total = number_format(SATUAN_HAFALAN[$s]['total'], 0, ',', '.');
+    $m = $ring['aktual_mandiri'];
+    $o = $ring['aktual_ortu'];
+    $sambung = strpos($dasar_url, '?') === false ? '?' : '&';
     ?>
     <section class="hafalan-ringkas"<?= $label !== '' ? ' aria-label="' . h($label) . '"' : '' ?>>
+      <nav class="pilih-satuan" aria-label="Satuan hafalan">
+        <?php foreach (SATUAN_HAFALAN as $k => $x): ?>
+          <a href="<?= h($dasar_url . $sambung . 'satuan=' . $k) ?>"<?= $k === $s ? ' aria-current="true"' : '' ?>><?= h($x['nama']) ?></a>
+        <?php endforeach; ?>
+      </nav>
       <div class="hr-angka">
-        <div><b><?= angka_juz($ring['k']['juz']) ?></b><span>juz komitmen</span><small><?= angka_hal($ring['k']['halaman']) ?> halaman</small></div>
-        <div class="v"><b><?= angka_juz($ring['aktual']['juz']) ?></b><span>juz aktual</span>
-          <small><?= angka_juz($o) ?> disimak orang tua<?= $m > 0 ? ', ' . angka_juz($m) . ' penilaian sendiri' : '' ?></small></div>
+        <div><b><?= angka_satuan($ring['k'], $s) ?></b><span><?= h($nama) ?> komitmen</span>
+          <small><?= persen_satuan($ring['k'], $s) ?> dari <?= $total ?> <?= h($nama) ?></small></div>
+        <div class="v"><b><?= angka_satuan($ring['aktual'], $s) ?></b><span><?= h($nama) ?> aktual</span>
+          <small><?= persen_satuan($ring['aktual'], $s) ?> dari <?= $total ?> <?= h($nama) ?></small></div>
       </div>
+      <p class="hr-lain">Komitmen: <?= h(satuan_lain($ring['k'], $s)) ?>.<br>
+        Aktual: <?= h(satuan_lain($ring['aktual'], $s)) ?>. Dari jumlah itu <?= angka_satuan($o, $s) ?> <?= h($nama) ?> dari simakan orang tua<?= (float)$m[$s] > 0 ? ', ' . angka_satuan($m, $s) . ' ' . h($nama) . ' dari penilaian sendiri' : '' ?>.
+        Kalau satu bagian dinilai lebih dari sekali, yang dipakai catatan terbaru.</p>
       <?= hafalan_grafik($riwayat) ?>
-      <p class="gh-legenda"><i class="gh-lk"></i>komitmen <i class="gh-lv"></i>aktual, dalam juz, akhir tiap bulan</p>
+      <p class="gh-legenda"><i class="gh-lk"></i>komitmen <i class="gh-lv"></i>aktual, dalam <?= h($nama) ?>, akhir tiap bulan</p>
     </section>
     <?php
 }
