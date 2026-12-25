@@ -495,22 +495,6 @@
     });
   }
 
-  // Pilihan font. Disimpan per profil dan sebagai pilihan terakhir perangkat
-  // ini; kepala halaman memasangnya sebelum tergambar.
-  var pilihFont = document.getElementById('pilih-font');
-  if (pilihFont) {
-    pilihFont.value = document.documentElement.dataset.font || 'naskh';
-    pilihFont.addEventListener('change', function () {
-      var f = pilihFont.value;
-      if (f === 'naskh') delete document.documentElement.dataset.font;
-      else document.documentElement.dataset.font = f;
-      try {
-        localStorage.setItem('tasmimu-font-' + S.profil, f);
-        localStorage.setItem('tasmimu-font', f);
-      } catch (e) {}
-    });
-  }
-
   gambar();
   ukur();
   hitungSisa();

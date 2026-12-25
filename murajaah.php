@@ -59,7 +59,7 @@ $calon_penyimak = ambil(
     [(int)$rumah['id'], (int)$p['id']]
 );
 
-kepala($surah['nama_latin'], $p, 'ayat ' . $awal . ' sampai ' . $akhir . $label_asal[$asal]);
+kepala($surah['nama_latin'], $p, 'ayat ' . $awal . ' sampai ' . $akhir . $label_asal[$asal], false, true);
 ?>
 <?php if ($gerbang): ?>
 <div class="gerbang" id="gerbang">
@@ -124,16 +124,6 @@ kepala($surah['nama_latin'], $p, 'ayat ' . $awal . ' sampai ' . $akhir . $label_
       Terjemahan membantu memahami makna, tetapi bukan pengganti lafal Al-Qur'an.</p>
     </div>
   <?php endif; ?>
-  <div class="tampilan">
-    <label><span class="aa" aria-hidden="true">Aa</span> Huruf
-      <select id="pilih-font" aria-label="Jenis huruf Arab">
-        <option value="naskh">Naskh (bawaan)</option>
-        <option value="amiri">Amiri Quran</option>
-        <option value="scheherazade">Scheherazade</option>
-      </select>
-    </label>
-  </div>
-
   <div class="meter">
     <span>Bantuan <b id="cnt">0</b> dari <b><?= $total_kata ?></b> kata</span>
     <span>Rasio <b id="ratio">0%</b></span>

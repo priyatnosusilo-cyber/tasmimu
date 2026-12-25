@@ -187,7 +187,7 @@ kepala('Panduan', null, null, true);
     <p><b>Arti.</b> Arti satu ayat utuh dari terjemahan Kemenag tampil kecil di bawah setiap ayat.
     Ini arti per ayat, bukan arti per kata. Tombol <b>Sembunyikan arti</b> di bawah ayat-ayat
     mematikannya, dan pilihannya diingat untuk profil itu di HP tersebut.</p>
-    <p><b>Huruf.</b> Di bawah ayat-ayat ada pilihan <b>Aa Huruf</b>: Naskh (bawaan), Amiri Quran,
+    <p><b>Huruf.</b> Di kanan atas layar murajaah ada tombol <b>Aa Huruf</b>. Ketuk, lalu pilih: Naskh (bawaan), Amiri Quran,
     atau Scheherazade. Pilihannya diingat untuk profil itu di HP tersebut.</p>
   </article>
 

@@ -43,7 +43,7 @@ function pasang_font(?int $profil_id): void
        . "if(f==='amiri'||f==='scheherazade')document.documentElement.dataset.font=f;}catch(e){}</script>\n";
 }
 
-function kepala(string $judul, ?array $profil = null, ?string $meta = null, bool $polos = false): void
+function kepala(string $judul, ?array $profil = null, ?string $meta = null, bool $polos = false, bool $huruf = false): void
 {
     // Sesi dibuka di sini, sebelum satu bita pun keluar. Kalau baru dibuka
     // belakangan lewat token_csrf(), PHP memuntahkan peringatan "headers
@@ -71,10 +71,27 @@ function kepala(string $judul, ?array $profil = null, ?string $meta = null, bool
   <div class="appbar">
     <a class="mark" href="index.php" title="Ganti profil"><img src="assets/ikon.svg" alt="TasmiMu" width="30" height="30"></a>
     <h1><?= h($judul) ?></h1>
+    <?php if ($huruf): ?>
+      <!-- Pilihan huruf Arab. Contoh tulisan di menu diambil dari ayat yang
+           sedang tampil (assets/huruf.js), bukan ditulis tangan di sini. -->
+      <div class="huruf">
+        <button type="button" class="tombol-huruf" id="tombol-huruf" aria-haspopup="true" aria-expanded="false"
+                aria-controls="menu-huruf" title="Ganti huruf Arab"><span aria-hidden="true">Aa</span><small>Huruf</small></button>
+        <div class="menu-huruf" id="menu-huruf" role="menu" hidden>
+          <p class="menu-huruf-judul">Huruf Arab</p>
+          <?php foreach (['naskh' => 'Naskh (bawaan)', 'amiri' => 'Amiri Quran', 'scheherazade' => 'Scheherazade'] as $k => $n): ?>
+            <button type="button" class="pil-huruf" role="menuitemradio" data-font="<?= $k ?>" aria-checked="false">
+              <span class="contoh" data-contoh="<?= $k ?>"></span><span class="nama"><?= h($n) ?></span></button>
+          <?php endforeach; ?>
+        </div>
+      </div>
+    <?php endif; ?>
     <?php if ($profil): ?>
       <a class="ava-kecil" href="index.php" title="Ganti profil"><?= avatar_svg((string)$profil['avatar'], (int)$profil['kulit'], 32, (string)$profil['warna']) ?></a>
     <?php endif; ?>
   </div>
+  <?php if ($huruf): ?><script>window.TM_PROFIL_HURUF = <?= $profil ? (int)$profil['id'] : 'null' ?>;</script>
+  <script src="<?= aset('assets/huruf.js') ?>" defer></script><?php endif; ?>
   <?php if (!$polos): ?>
   <div class="datebar"><?= h($tgl) ?><?= $meta ? ' — ' . h($meta) : '' ?></div>
   <?php endif; ?>
