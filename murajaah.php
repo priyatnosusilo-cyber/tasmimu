@@ -64,7 +64,14 @@ kepala($surah['nama_latin'], $p, 'ayat ' . $awal . ' sampai ' . $akhir . $label_
 <?php if ($gerbang): ?>
 <div class="gerbang" id="gerbang">
   <div class="gerbang-isi">
-    <div class="gerbang-ar" dir="rtl" lang="ar">&#1571;&#1614;&#1593;&#1615;&#1608;&#1584;&#1615; &#1576;&#1616;&#1575;&#1604;&#1604;&#1617;&#1614;&#1607;&#1616;</div>
+    <?php
+      // Basmalah diambil dari teks Tanzil (surah 1 ayat 1), bukan ditulis tangan.
+      $basmalah_gerbang = (string)(ambil1('SELECT teks_uthmani FROM ayat WHERE surah_id = 1 AND nomor = 1')['teks_uthmani'] ?? '');
+    ?>
+    <div class="gerbang-ar" dir="rtl" lang="ar">أَعُوذُ بِاللَّهِ مِنَ الشَّيْطَانِ الرَّجِيمِ</div>
+    <?php if ($basmalah_gerbang !== ''): ?>
+      <div class="gerbang-ar" dir="rtl" lang="ar"><?= h($basmalah_gerbang) ?></div>
+    <?php endif; ?>
     <div class="gerbang-lat">A'udzu billahi minasy syaithanir rajim<br>Bismillahir rahmanir rahim</div>
     <button class="btn pri besar" type="button" data-masuk>Mulai dengan ta'awudz</button>
     <div class="gerbang-ket" data-ket>Duduk tenang dulu. Waktu baca belum berjalan.</div>
